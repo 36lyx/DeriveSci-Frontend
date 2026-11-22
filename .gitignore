@@ -9,14 +9,14 @@ lerna-debug.log*
 
 node_modules
 .DS_Store
+*/.DS_Store
 dist
 dist-ssr
 coverage
 *.local
 
 # Editor directories and files
-.vscode/*
-!.vscode/extensions.json
+.vscode
 .copilot-commit-message-instructions.md
 .idea
 *.suo

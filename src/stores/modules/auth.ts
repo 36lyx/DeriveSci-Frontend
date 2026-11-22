@@ -2,8 +2,10 @@
 import { defineStore } from 'pinia'
 import axios from 'axios'
 
-import { request } from '@/api'
+import { request, refreshAccessToken } from '@/api'
 import type { User } from '@/api/types'
+
+const ACCESS_TOKEN_KEY = 'derivesci_access_token'
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -27,17 +29,44 @@ export const useAuthStore = defineStore('auth', {
     },
     setAccessToken(token: string | null) {
       this.token = token
+      if (token) localStorage.setItem(ACCESS_TOKEN_KEY, token)
+      else localStorage.removeItem(ACCESS_TOKEN_KEY)
     },
     async initialize() {
+      if (this.initialized) return
+
       try {
-        const meResponse = await request.get('/auth/me')
-        this.userInfo = meResponse.data
-        this.isLoggedIn = true
+        const savedToken = localStorage.getItem(ACCESS_TOKEN_KEY)
+        if (savedToken) this.setAccessToken(savedToken)
+
+        if (!this.token) {
+          const newToken = await refreshAccessToken()
+          if (!newToken) {
+            this.clear()
+            return
+          }
+        }
+
+        await this.fetchCurrentUser()
       } catch {
-        this.clear()
+        try {
+          const newToken = await refreshAccessToken()
+          if (!newToken) {
+            this.clear()
+            return
+          }
+          await this.fetchCurrentUser()
+        } catch {
+          this.clear()
+        }
       } finally {
         this.initialized = true
       }
+    },
+    async fetchCurrentUser() {
+      const meResponse = await request.get('/auth/me')
+      this.userInfo = meResponse.data
+      this.isLoggedIn = true
     },
     async logout() {
       try {

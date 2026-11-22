@@ -4,13 +4,13 @@
       <n-grid class="auth-card__grid" cols="1 s:24" :x-gap="16" :y-gap="16" responsive="screen">
         <n-grid-item class="auth-card__left" span="1 s:15">
           <n-scrollbar class="auth-card__scrollbar">
-            <slot name="left"></slot>
+            <slot name="left" />
           </n-scrollbar>
         </n-grid-item>
         <n-grid-item class="auth-card__right" span="1 s:9">
           <n-scrollbar class="auth-card__scrollbar">
-            <n-avatar round :size="72" object-fit="cover" src="/favicon-inverted.svg"></n-avatar>
-            <slot name="right"></slot>
+            <n-avatar round :size="72" object-fit="cover" src="/favicon-inverted.svg" />
+            <slot name="right" />
           </n-scrollbar>
         </n-grid-item>
       </n-grid>

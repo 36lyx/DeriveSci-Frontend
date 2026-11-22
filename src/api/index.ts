@@ -14,7 +14,7 @@ export const request: AxiosInstance = axios.create({
   },
 })
 
-const refreshRequest = axios.create({
+const refreshRequest: AxiosInstance = axios.create({
   baseURL: '/api',
   timeout: 10000,
   withCredentials: true,
@@ -28,7 +28,16 @@ interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
 
 let refreshPromise: Promise<string | null> | null = null
 
-async function refreshToken(): Promise<string | null> {
+export async function refreshAccessToken(): Promise<string | null> {
+  if (!refreshPromise) {
+    refreshPromise = doRefreshAccessToken().finally(() => {
+      refreshPromise = null
+    })
+  }
+  return refreshPromise
+}
+
+async function doRefreshAccessToken(): Promise<string | null> {
   const authStore = useAuthStore()
   try {
     const response = await refreshRequest.post('/auth/refresh')
@@ -55,19 +64,24 @@ request.interceptors.response.use(
   (response) => response.data,
   async (error) => {
     const response = error.response
-    const config = error.config as CustomAxiosRequestConfig
-    const code = response.data?.code || 'TOKEN_EXPIRED'
-    if (!response || response.status != 401 || code !== 'TOKEN_EXPIRED' || config._retry)
-      return Promise.reject(error.response?.data || { msg: '请求失败' })
-    config._retry = true
-    if (!refreshPromise) {
-      refreshPromise = refreshToken()
-      refreshPromise.finally(() => {
-        refreshPromise = null
-      })
+    const config = error.config as CustomAxiosRequestConfig | undefined
+    const code = response?.data?.code
+    const shouldRefresh =
+      !!response &&
+      response.status === 401 &&
+      code === 'TOKEN_EXPIRED' &&
+      !!config &&
+      !config._retry
+
+    if (!shouldRefresh) {
+      return Promise.reject(
+        error.response?.data || { code: 'REQUEST_FAILED', msg: 'Request failed.' },
+      )
     }
-    const newToken = await refreshPromise
-    if (!newToken) return Promise.reject({ msg: '登录已过期' })
+
+    config._retry = true
+    const newToken = await refreshAccessToken()
+    if (!newToken) return Promise.reject({ code: 'TOKEN_EXPIRED', msg: 'Login session expired.' })
     config.headers.Authorization = `Bearer ${newToken}`
     return request(config)
   },

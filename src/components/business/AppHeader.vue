@@ -2,7 +2,7 @@
   <n-layout-header class="header" bordered>
     <n-flex class="header__container" align="center" justify="space-between">
       <n-flex align="center">
-        <n-avatar round :size="36" object-fit="cover" src="/favicon-inverted.svg"></n-avatar>
+        <n-avatar round :size="36" object-fit="cover" src="/favicon-inverted.svg" />
         <n-text strong>DeriveSci</n-text>
       </n-flex>
       <n-flex align="center">
@@ -18,7 +18,12 @@
         </n-button>
         <n-dropdown v-if="authStore.isLoggedIn">
           <n-flex align="center" :size="8">
-            <n-avatar round size="medium" :src="authStore.userInfo?.avatar || undefined" />
+            <n-avatar
+              round
+              size="medium"
+              object-fit="cover"
+              :src="authStore.userInfo?.avatar || undefined"
+            />
             <n-text>{{ authStore.userInfo?.userName }}</n-text>
           </n-flex>
         </n-dropdown>
@@ -93,12 +98,12 @@ function handleMobileMenu(key: string) {
   position: sticky;
   top: 0;
   z-index: 1000;
-  height: 50px;
+  height: 56px;
 }
 
 .header__container {
   height: 100%;
-  padding: 0 10px;
+  padding: 0 20px 0 10px;
 }
 
 .header__menu {
