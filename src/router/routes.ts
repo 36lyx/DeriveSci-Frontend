@@ -19,4 +19,10 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/auth/UserDashboard.vue'),
     meta: { title: '主页', requiresAuth: true },
   },
+  {
+    path: '/probs/collections/',
+    name: 'Collection',
+    component: () => import('@/views/probs/ProbCollections.vue'),
+    meta: { title: '题集' },
+  },
 ]
