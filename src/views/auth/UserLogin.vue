@@ -13,6 +13,7 @@
         <n-form-item label="密码" path="password">
           <n-input
             type="password"
+            show-password-on="click"
             :input-props="{ autocomplete: 'current-password' }"
             v-model:value="formData.password"
           />

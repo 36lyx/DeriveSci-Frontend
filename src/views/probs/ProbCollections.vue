@@ -5,20 +5,16 @@
         <n-form label-placement="left" label-width="72" :show-feedback="false">
           <n-grid cols="1 s:2" :x-gap="16" :y-gap="12" responsive="screen">
             <n-form-item-gi label="编号">
-              <n-input v-model:value="filters.probNo" clearable placeholder="查询特定编号的题目" />
+              <n-input v-model:value="filters.probNo" clearable />
             </n-form-item-gi>
-            <n-form-item-gi label="名称">
-              <n-input
-                v-model:value="filters.title"
-                clearable
-                placeholder="查询标题中含有指定文本的题目"
-              />
+            <n-form-item-gi label="标题">
+              <n-input v-model:value="filters.title" clearable />
             </n-form-item-gi>
             <n-form-item-gi label="内容" :span="2">
               <n-input
                 v-model:value="filters.statement"
                 clearable
-                placeholder="查询内容中含有指定文本的题目（点击查询后请求后端）"
+                placeholder="按内容查询，需点击查询"
                 @keyup.enter="handleSearch"
               />
             </n-form-item-gi>
@@ -296,6 +292,11 @@ onMounted(loadProbs)
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.collections__search :deep(.n-card-header),
+.collections__search :deep(.n-form-item-label) {
+  font-family: var(--font-sans);
 }
 
 .collections__actions {

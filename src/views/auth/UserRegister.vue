@@ -16,6 +16,7 @@
         <n-form-item label="密码" path="password">
           <n-input
             type="password"
+            show-password-on="click"
             :input-props="{ autocomplete: 'new-password' }"
             v-model:value="formData.password"
             placeholder="请设置密码"
@@ -24,6 +25,7 @@
         <n-form-item label="确认密码" path="confirmPassword">
           <n-input
             type="password"
+            show-password-on="click"
             :input-props="{ autocomplete: 'new-password' }"
             v-model:value="formData.confirmPassword"
             placeholder="再次输入密码"

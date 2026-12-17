@@ -1,9 +1,16 @@
 <template>
   <n-layout-header class="header" bordered>
     <n-flex class="header__container" align="center" justify="space-between">
-      <n-flex align="center">
-        <n-avatar round :size="36" object-fit="cover" src="/favicon-inverted.svg" />
-        <n-text strong>DeriveSci</n-text>
+      <n-flex align="center" :size="12">
+        <n-avatar
+          class="header__brand"
+          round
+          :size="36"
+          object-fit="cover"
+          src="/favicon-inverted.svg"
+          @click="goHome"
+        />
+        <n-text v-if="pageTitle" class="header__title" strong>{{ pageTitle }}</n-text>
       </n-flex>
       <n-flex align="center">
         <n-menu
@@ -44,9 +51,9 @@
 </template>
 
 <script setup lang="ts">
-import { h, ref } from 'vue'
+import { computed, h, ref } from 'vue'
 import type { Component } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   NLayoutHeader,
   NFlex,
@@ -75,10 +82,17 @@ import { useAuthStore } from '@/stores/modules/auth'
 import { useResponsive } from '@/composables/useResponsive'
 
 const authStore = useAuthStore()
+const route = useRoute()
 const router = useRouter()
 const dialog = useDialog()
 const message = useMessage()
 const { mobile } = useResponsive()
+
+const pageTitle = computed(() => (route.meta.title as string | undefined) || '')
+
+function goHome() {
+  router.push({ name: 'Dashboard' })
+}
 
 const renderIcon = (icon: Component) => {
   return () => h(NIcon, null, { default: () => h(icon) })
@@ -194,6 +208,16 @@ function handleUnregister() {
 .header__container {
   height: 100%;
   padding: 0 20px 0 10px;
+}
+
+.header__brand {
+  cursor: pointer;
+}
+
+.header__title {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  white-space: nowrap;
 }
 
 .header__menu {
