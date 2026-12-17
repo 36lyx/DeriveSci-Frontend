@@ -79,16 +79,13 @@ export const useAuthStore = defineStore('auth', {
         this.clear()
       }
     },
-    async unregister() {
-      try {
-        await axios.post(
-          '/api/auth/unregister',
-          {},
-          { headers: { Authorization: `Bearer ${this.token}` }, withCredentials: true },
-        )
-      } finally {
-        this.clear()
-      }
+    async unregister(password: string) {
+      await axios.post(
+        '/api/auth/unregister',
+        { password },
+        { headers: { Authorization: `Bearer ${this.token}` }, withCredentials: true },
+      )
+      this.clear()
     },
     clear() {
       this.setAccessToken(null)

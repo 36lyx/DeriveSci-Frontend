@@ -58,6 +58,7 @@ import {
   NDropdown,
   NButton,
   NText,
+  NInput,
   useDialog,
   useMessage,
 } from 'naive-ui'
@@ -136,27 +137,44 @@ async function handleLogout() {
 }
 
 function handleUnregister() {
+  const password = ref('')
   const d = dialog.error({
     title: '确认注销账户吗？',
-    content: '注销后，您的所有数据将被永久删除且无法恢复，请谨慎操作。',
+    content: () =>
+      h('div', { style: 'display: flex; flex-direction: column; gap: 12px;' }, [
+        h('p', null, '注销后，您的所有数据将被永久删除且无法恢复，请谨慎操作。'),
+        h(NInput, {
+          type: 'password',
+          showPasswordOn: 'click',
+          placeholder: '请输入当前密码以确认注销',
+          defaultValue: '',
+          inputProps: { autocomplete: 'current-password' },
+          onUpdateValue: (value: string) => {
+            password.value = value
+          },
+        }),
+      ]),
     positiveText: '确认注销',
     negativeText: '取消',
     closable: false,
     maskClosable: false,
-    onPositiveClick: () => {
+    onPositiveClick: async () => {
+      if (!password.value) {
+        message.warning('请输入密码')
+        return false
+      }
       d.loading = true
-      return new Promise((resolve) => {
-        setTimeout(async () => {
-          try {
-            await authStore.unregister()
-            router.push({ name: 'Login' })
-            resolve(true)
-          } catch (error) {
-            message.error(`注销失败：${error}`)
-            resolve(false)
-          }
-        }, 1500)
-      })
+      try {
+        await authStore.unregister(password.value)
+        router.push({ name: 'Login' })
+        return true
+      } catch (error: unknown) {
+        const err = error as { response?: { data?: { msg?: string } }; msg?: string }
+        message.error(`注销失败：${err.response?.data?.msg || err.msg || '未知错误'}`)
+        return false
+      } finally {
+        d.loading = false
+      }
     },
     onNegativeClick: () => {
       message.info('已取消操作')
