@@ -61,4 +61,10 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/images/ImageList.vue'),
     meta: { title: '图片列表', requiresAuth: true, postType: 1 },
   },
+  {
+    path: '/probs/submissions/:submitId',
+    name: 'Submission',
+    component: () => import('@/views/probs/SubmissionDetail.vue'),
+    meta: { title: '我的提交', requiresAuth: true },
+  },
 ]

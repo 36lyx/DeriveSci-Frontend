@@ -11,22 +11,7 @@
         <div v-else-if="prob" class="prob-page__grid">
           <div class="prob-page__main">
             <n-card size="small" class="prob-page__card">
-              <n-flex align="center" :size="12" class="prob-page__author">
-                <n-avatar
-                  round
-                  :size="40"
-                  object-fit="cover"
-                  :src="prob.source?.avatar || undefined"
-                />
-                <div>
-                  <n-text depth="3" class="prob-page__label">作者</n-text>
-                  <div>
-                    <a class="prob-page__link" href="#" @click.prevent="noopLink">
-                      {{ prob.source?.userName || '未知用户' }}
-                    </a>
-                  </div>
-                </div>
-              </n-flex>
+              <UserIdentity :user="prob.source" label="作者" @click="noopLink" />
             </n-card>
 
             <n-card size="small" class="prob-page__card" :title="prob.title">
@@ -115,20 +100,44 @@
               class="prob-page__card"
               title="提交答案"
             >
-              <n-form :show-feedback="false" @submit.prevent="handleSubmit">
-                <n-form-item v-for="(field, index) in prob.answerFields" :key="index">
-                  <template #label>
-                    <MarkdownBody class="prob-page__answer-label" :source="field.label + '：'" />
-                  </template>
-                  <n-input
-                    v-model:value="answers[index]"
-                    type="textarea"
-                    :autosize="{ minRows: 2, maxRows: 6 }"
-                    placeholder="输入答案"
-                  />
-                </n-form-item>
+              <n-form
+                class="prob-page__answer-form"
+                :show-feedback="false"
+                @submit.prevent="handleSubmit"
+              >
+                <div
+                  v-for="(field, index) in prob.answerFields"
+                  :key="index"
+                  class="prob-page__answer-block"
+                >
+                  <n-form-item>
+                    <template #label>
+                      <MarkdownBody class="prob-page__answer-label" :source="field.label + '：'" />
+                    </template>
+                    <n-input
+                      v-model:value="answers[index]"
+                      class="prob-page__answer-input"
+                      type="textarea"
+                      :autosize="{ minRows: 2, maxRows: 6 }"
+                      placeholder="输入答案"
+                      :status="answerErrors[index] ? 'error' : undefined"
+                      @update:value="() => clearAnswerError(index)"
+                    />
+                  </n-form-item>
+                  <n-text v-if="answerErrors[index]" type="error" class="prob-page__answer-error">
+                    {{ answerErrors[index] }}
+                  </n-text>
+                </div>
                 <div class="prob-page__submit">
-                  <n-button type="primary" block attr-type="submit">提交</n-button>
+                  <n-button
+                    type="primary"
+                    block
+                    attr-type="submit"
+                    :loading="submitting"
+                    :disabled="!authStore.isLoggedIn"
+                  >
+                    {{ authStore.isLoggedIn ? '提交' : '登录后提交' }}
+                  </n-button>
                 </div>
               </n-form>
             </n-card>
@@ -143,7 +152,6 @@
 import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  NAvatar,
   NButton,
   NCard,
   NFlex,
@@ -172,10 +180,17 @@ import MainLayout from '@/layouts/MainLayout.vue'
 import CommentSection from '@/components/business/CommentSection.vue'
 import MarkdownBody from '@/components/common/MarkdownBody.vue'
 import ProbSummaryCard from '@/components/common/ProbSummaryCard.vue'
-import { deleteProb, fetchProbDetail, setProbOfficial } from '@/api/modules/probs'
+import UserIdentity from '@/components/common/UserIdentity.vue'
+import {
+  deleteProb,
+  fetchProbDetail,
+  setProbOfficial,
+  submitProbAnswer,
+} from '@/api/modules/probs'
 import type { ProbDetail } from '@/api/types'
 import { useAuthStore } from '@/stores/modules/auth'
 import { usePageTitle } from '@/composables/usePageTitle'
+import { cacheSubmissionResult } from '@/utils/submissionCache'
 
 const route = useRoute()
 const router = useRouter()
@@ -187,9 +202,11 @@ const { setPageTitle, clearPageTitle } = usePageTitle()
 const loading = ref(false)
 const deleting = ref(false)
 const togglingOfficial = ref(false)
+const submitting = ref(false)
 const error = ref('')
 const prob = ref<ProbDetail | null>(null)
 const answers = ref<string[]>([])
+const answerErrors = ref<string[]>([])
 
 const probNo = computed(() => String(route.params.probNo || ''))
 
@@ -229,8 +246,55 @@ function goFirstSolution() {
   })
 }
 
-function handleSubmit() {
-  message.info('提交答案功能即将开放')
+function clearAnswerError(index: number) {
+  if (!answerErrors.value[index]) return
+  const next = [...answerErrors.value]
+  next[index] = ''
+  answerErrors.value = next
+}
+
+function validateAnswers(): boolean {
+  if (!prob.value) return false
+  const fields = prob.value.answerFields
+  const errors = fields.map((_, index) => {
+    const value = (answers.value[index] ?? '').trim()
+    return value ? '' : '答案不能为空'
+  })
+  answerErrors.value = errors
+  if (errors.some(Boolean)) {
+    message.warning('请填写所有小题的答案')
+    return false
+  }
+  return true
+}
+
+async function handleSubmit() {
+  if (!prob.value) return
+  if (!authStore.isLoggedIn) {
+    message.warning('请先登录后再提交')
+    router.push({ name: 'Login', query: { redirect: route.fullPath } })
+    return
+  }
+  if (!validateAnswers()) return
+
+  const fields = prob.value.answerFields
+  const trimmed = fields.map((_, i) => (answers.value[i] ?? '').trim())
+  const answerPayload = fields.length <= 1 ? trimmed[0] ?? '' : trimmed
+
+  submitting.value = true
+  try {
+    const res = await submitProbAnswer(prob.value.probNo, answerPayload)
+    cacheSubmissionResult(res.data)
+    router.push({
+      name: 'Submission',
+      params: { submitId: String(res.data.submitId) },
+    })
+  } catch (err: unknown) {
+    const e = err as { msg?: string; code?: string }
+    message.error(`提交失败：${e.msg || '未知错误'}`)
+  } finally {
+    submitting.value = false
+  }
 }
 
 function handleDelete() {
@@ -320,6 +384,7 @@ async function loadProb(no: string) {
     const res = await fetchProbDetail(no)
     prob.value = res.data
     answers.value = res.data.answerFields.map(() => '')
+    answerErrors.value = res.data.answerFields.map(() => '')
     setPageTitle({
       mono: res.data.probNo,
       text: res.data.title || undefined,
@@ -374,28 +439,22 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-.prob-page__label {
-  display: block;
-  font-size: 12px;
-  font-family: var(--font-sans);
-}
-
-.prob-page__link {
-  color: var(--n-text-color);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.prob-page__link:hover {
-  text-decoration: underline;
-}
-
 .prob-page__card :deep(.n-card-header) {
   font-family: var(--font-sans);
 }
 
 .prob-page__statement {
   min-height: 80px;
+}
+
+.prob-page__answer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.prob-page__answer-block + .prob-page__answer-block {
+  margin-top: 16px;
 }
 
 .prob-page__answer-label {
@@ -405,6 +464,16 @@ onBeforeUnmount(() => {
 .prob-page__answer-label :deep(p) {
   display: inline;
   margin: 0;
+}
+
+.prob-page__answer-input :deep(textarea) {
+  font-family: var(--font-mono);
+}
+
+.prob-page__answer-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
 }
 
 .prob-page__answer-label :deep(.katex-display),

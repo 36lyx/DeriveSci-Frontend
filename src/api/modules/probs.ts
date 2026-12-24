@@ -1,5 +1,11 @@
 import request from '@/api/index'
-import type { ApiResponse, ProbDetail, ProbListItem, SolDetail } from '../types'
+import type {
+  ApiResponse,
+  ProbDetail,
+  ProbListItem,
+  ProbSubmitResult,
+  SolDetail,
+} from '../types'
 
 export type ProbCollectionsResponse = ApiResponse<{ probs: ProbListItem[] }>
 export type ProbSearchContentResponse = ApiResponse<{ probNos: string[] }>
@@ -69,4 +75,17 @@ export const fetchSolDetail = (probNo: string, solNo: number | string): Promise<
   return request.get(
     `/probs/collections/${encodeURIComponent(probNo)}/solutions/${encodeURIComponent(String(solNo))}`,
   )
+}
+
+export type ProbSubmitResponse = ApiResponse<ProbSubmitResult>
+
+export const submitProbAnswer = (
+  probNo: string,
+  answer: string | string[],
+): Promise<ProbSubmitResponse> => {
+  return request.post(`/probs/collections/${encodeURIComponent(probNo)}/submit`, { answer })
+}
+
+export const fetchSubmission = (submitId: number | string): Promise<ProbSubmitResponse> => {
+  return request.get(`/probs/submissions/${encodeURIComponent(String(submitId))}`)
 }

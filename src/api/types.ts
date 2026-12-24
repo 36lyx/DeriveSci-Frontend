@@ -63,6 +63,28 @@ export interface CommentItem {
   replies?: CommentItem[]
 }
 
+/** Testpoint status names from the answer checker. */
+export type TestpointStatus =
+  | 'CORRECT'
+  | 'INCORRECT'
+  | 'PARSEERR'
+  | 'ANSERR'
+  | 'EVALERR'
+  | 'TIMEOUT'
+  | string
+
+export interface ProbSubmitResult {
+  probNo: string
+  submitId: number
+  parsedAnswers: (string | null)[]
+  testpoints: TestpointStatus[][]
+  isPassed: boolean
+  score: number
+  rawAnswers: string[]
+  answerFields: string[]
+  submitter: User | null
+}
+
 export interface ApiResponse<T = unknown> {
   msg: string
   data: T
