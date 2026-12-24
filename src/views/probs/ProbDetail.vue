@@ -47,43 +47,7 @@
           </div>
 
           <aside class="prob-page__side">
-            <n-card size="small" class="prob-page__card" title="题目概要">
-              <n-descriptions
-                class="prob-page__summary"
-                :column="1"
-                label-placement="left"
-                label-align="right"
-                content-class="prob-page__summary-value"
-                separator=""
-                size="small"
-              >
-                <n-descriptions-item label="编号">
-                  <span class="prob-page__probno">{{ prob.probNo }}</span>
-                </n-descriptions-item>
-                <n-descriptions-item label="创建时间">
-                  <n-tooltip>
-                    <template #trigger>
-                      <span>{{ formatRelativeTime(prob.createdAt) }}</span>
-                    </template>
-                    {{ formatAbsoluteTime(prob.createdAt) }}
-                  </n-tooltip>
-                </n-descriptions-item>
-                <n-descriptions-item label="最后修改">
-                  <n-tooltip>
-                    <template #trigger>
-                      <span>{{ formatRelativeTime(prob.updatedAt) }}</span>
-                    </template>
-                    {{ formatAbsoluteTime(prob.updatedAt) }}
-                  </n-tooltip>
-                </n-descriptions-item>
-                <n-descriptions-item v-if="prob.tags.length" label="题目标签">
-                  <ProbTagsDisplay :tags="prob.tags" />
-                </n-descriptions-item>
-                <n-descriptions-item v-if="prob.isOfficial" label="类型">
-                  <n-tag size="small" type="info" :bordered="false">官方题目</n-tag>
-                </n-descriptions-item>
-              </n-descriptions>
-            </n-card>
+            <ProbSummaryCard :prob="prob" />
 
             <n-card size="small" class="prob-page__card prob-page__actions">
               <n-flex vertical :size="8">
@@ -105,11 +69,16 @@
                   </template>
                   图片管理
                 </n-button>
-                <n-button block secondary @click="noopLink">
+                <n-button
+                  block
+                  secondary
+                  :disabled="prob.firstSolNo == null"
+                  @click="goFirstSolution"
+                >
                   <template #icon>
-                    <n-icon :component="BookOutline" />
+                    <n-icon :component="prob.firstSolNo == null ? BanOutline : BookOutline" />
                   </template>
-                  查看题解
+                  {{ prob.firstSolNo == null ? '暂无题解' : '查看题解' }}
                 </n-button>
                 <n-button block secondary @click="noopLink">
                   <template #icon>
@@ -163,8 +132,6 @@ import {
   NAvatar,
   NButton,
   NCard,
-  NDescriptions,
-  NDescriptionsItem,
   NFlex,
   NForm,
   NFormItem,
@@ -172,13 +139,12 @@ import {
   NInput,
   NResult,
   NSpin,
-  NTag,
   NText,
-  NTooltip,
   useMessage,
 } from 'naive-ui'
 import {
   AddCircleOutline,
+  BanOutline,
   BookOutline,
   CloudUploadOutline,
   CreateOutline,
@@ -190,12 +156,11 @@ import {
 import MainLayout from '@/layouts/MainLayout.vue'
 import CommentSection from '@/components/business/CommentSection.vue'
 import MarkdownBody from '@/components/common/MarkdownBody.vue'
-import ProbTagsDisplay from '@/components/common/ProbTagsDisplay.vue'
+import ProbSummaryCard from '@/components/common/ProbSummaryCard.vue'
 import { fetchProbDetail } from '@/api/modules/probs'
 import type { ProbDetail } from '@/api/types'
 import { useAuthStore } from '@/stores/modules/auth'
 import { usePageTitle } from '@/composables/usePageTitle'
-import { formatAbsoluteTime, formatRelativeTime } from '@/utils/datetime'
 
 const route = useRoute()
 const router = useRouter()
@@ -226,6 +191,14 @@ function noopLink() {
 
 function goCollections() {
   router.push({ name: 'Collection' })
+}
+
+function goFirstSolution() {
+  if (!prob.value || prob.value.firstSolNo == null) return
+  router.push({
+    name: 'Solution',
+    params: { probNo: prob.value.probNo, solNo: String(prob.value.firstSolNo) },
+  })
 }
 
 function handleSubmit() {
@@ -317,34 +290,6 @@ onBeforeUnmount(() => {
 
 .prob-page__card :deep(.n-card-header) {
   font-family: var(--font-sans);
-}
-
-.prob-page__summary :deep(.n-descriptions-table-content__label) {
-  display: inline-block;
-  font-family: var(--font-sans);
-  font-weight: 700;
-  width: 5.5em;
-  padding-right: 12px;
-  text-align: right;
-  vertical-align: top;
-}
-
-.prob-page__summary :deep(.n-descriptions-table-content) {
-  width: 100%;
-}
-
-.prob-page__summary :deep(.n-descriptions-table-content__content),
-.prob-page__summary :deep(.prob-page__summary-value) {
-  display: inline-block;
-  max-width: calc(100% - 6.5em);
-  min-width: 0;
-  text-align: left;
-  vertical-align: top;
-  overflow-wrap: anywhere;
-}
-
-.prob-page__probno {
-  font-family: var(--font-mono);
 }
 
 .prob-page__statement {

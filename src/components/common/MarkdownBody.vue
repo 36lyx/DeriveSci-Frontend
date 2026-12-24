@@ -29,6 +29,12 @@ const html = computed(() => renderMarkdown(props.source, props.imageBasePath))
   font-family: inherit;
 }
 
+.markdown-body :deep(img) {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
 .markdown-body--invert-images :deep(img:not(.avatar):not(.no-invert)) {
   filter: invert(1);
 }

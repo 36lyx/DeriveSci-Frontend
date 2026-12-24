@@ -26,6 +26,28 @@ export interface ProbDetail extends ProbListItem {
   statement: string
   reviewComment: string | null
   answerFields: ProbAnswerField[]
+  /** Smallest solNo for this problem, or null when none exist */
+  firstSolNo: number | null
+}
+
+export interface ProbSummary extends ProbListItem {
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SolListItem {
+  probNo: string
+  solNo: number
+  title: string
+  source: User | null
+}
+
+export interface SolDetail extends SolListItem {
+  content: string
+  createdAt: string
+  updatedAt: string
+  prob: ProbSummary
+  suggested: SolListItem[]
 }
 
 export interface CommentItem {
