@@ -1,0 +1,187 @@
+<template>
+  <div class="comment-item" :data-commentid="comment.cmtId">
+    <n-flex align="flex-start" :size="12" :wrap="false">
+      <n-avatar
+        round
+        :size="36"
+        object-fit="cover"
+        :src="comment.user?.avatar || undefined"
+      />
+      <div class="comment-item__body">
+        <div class="comment-item__title">
+          <a class="comment-item__user" href="#" @click.prevent="noopLink">
+            {{ comment.user?.userName || '已注销用户' }}
+          </a>
+          <template v-if="showReplyTarget">
+            <span class="comment-item__arrow">▶</span>
+            <a class="comment-item__user" href="#" @click.prevent="noopLink">
+              {{ comment.replyToUser?.userName || '已注销用户' }}
+            </a>
+          </template>
+        </div>
+
+        <MarkdownBody
+          class="comment-item__content"
+          :source="comment.content"
+          :image-base-path="imageBasePath"
+        />
+
+        <n-flex class="comment-item__foot" align="center" :size="12">
+          <n-tooltip>
+            <template #trigger>
+              <n-text depth="3">{{ formatRelativeTime(comment.createdAt) }}</n-text>
+            </template>
+            {{ formatAbsoluteTime(comment.createdAt) }}
+          </n-tooltip>
+
+          <n-button text type="primary" @click="$emit('reply', comment.cmtId)">
+            <template #icon>
+              <n-icon :component="ChatbubbleEllipsesOutline" />
+            </template>
+            回复
+          </n-button>
+
+          <n-button
+            v-if="comment.canDelete"
+            text
+            type="error"
+            @click="$emit('delete', comment.cmtId)"
+          >
+            <template #icon>
+              <n-icon :component="TrashOutline" />
+            </template>
+            删除
+          </n-button>
+        </n-flex>
+
+        <div v-if="replyingTo === comment.cmtId" class="comment-item__reply-form">
+          <n-input
+            :value="replyDraft"
+            type="textarea"
+            :autosize="{ minRows: 2, maxRows: 6 }"
+            placeholder="发表评论"
+            :disabled="replyPosting"
+            @update:value="$emit('update:replyDraft', $event)"
+          />
+          <n-flex justify="end" :size="8" class="comment-item__reply-actions">
+            <n-button quaternary :disabled="replyPosting" @click="$emit('cancel-reply')">
+              取消
+            </n-button>
+            <n-button
+              type="primary"
+              :loading="replyPosting"
+              :disabled="!replyDraft.trim()"
+              @click="$emit('submit-reply', comment.cmtId)"
+            >
+              发表
+            </n-button>
+          </n-flex>
+        </div>
+      </div>
+    </n-flex>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { NAvatar, NButton, NFlex, NIcon, NInput, NText, NTooltip } from 'naive-ui'
+import { ChatbubbleEllipsesOutline, TrashOutline } from '@vicons/ionicons5'
+
+import MarkdownBody from '@/components/common/MarkdownBody.vue'
+import type { CommentItem } from '@/api/types'
+import { formatAbsoluteTime, formatRelativeTime } from '@/utils/datetime'
+
+const props = withDefaults(
+  defineProps<{
+    comment: CommentItem
+    parentId?: number | null
+    imageBasePath?: string
+    toplevel?: boolean
+    replyingTo?: number | null
+    replyDraft?: string
+    replyPosting?: boolean
+  }>(),
+  {
+    parentId: null,
+    imageBasePath: '',
+    toplevel: false,
+    replyingTo: null,
+    replyDraft: '',
+    replyPosting: false,
+  },
+)
+
+defineEmits<{
+  reply: [cmtId: number]
+  delete: [cmtId: number]
+  'update:replyDraft': [value: string]
+  'submit-reply': [cmtId: number]
+  'cancel-reply': []
+}>()
+
+const showReplyTarget = computed(() => {
+  if (props.toplevel) return false
+  // Direct replies to the toplevel comment hide the "▶ user" marker.
+  if (props.parentId != null && props.comment.replyToId === props.parentId) return false
+  return !!props.comment.replyToUser || !!props.comment.replyToId
+})
+
+function noopLink() {
+  // Outbound user profile navigation is intentionally disabled for now.
+}
+</script>
+
+<style scoped>
+.comment-item__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.comment-item__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+
+.comment-item__user {
+  color: inherit;
+  cursor: pointer;
+}
+
+.comment-item__user:hover {
+  text-decoration: underline;
+}
+
+.comment-item__arrow {
+  color: var(--n-text-color-3, rgba(128, 128, 128, 0.8));
+  font-size: 12px;
+}
+
+.comment-item__content {
+  margin-bottom: 8px;
+}
+
+.comment-item__content :deep(p) {
+  margin: 0 0 0.5em;
+}
+
+.comment-item__content :deep(p:last-child) {
+  margin-bottom: 0;
+}
+
+.comment-item__foot {
+  font-size: 13px;
+}
+
+.comment-item__reply-form {
+  margin-top: 10px;
+}
+
+.comment-item__reply-actions {
+  margin-top: 8px;
+}
+</style>

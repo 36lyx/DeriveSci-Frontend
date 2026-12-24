@@ -28,6 +28,19 @@ export interface ProbDetail extends ProbListItem {
   answerFields: ProbAnswerField[]
 }
 
+export interface CommentItem {
+  cmtId: number
+  content: string
+  createdAt: string
+  postType: number
+  postIdent: string
+  replyToId: number | null
+  user: User | null
+  replyToUser: User | null
+  canDelete: boolean
+  replies?: CommentItem[]
+}
+
 export interface ApiResponse<T = unknown> {
   msg: string
   data: T

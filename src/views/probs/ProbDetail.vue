@@ -38,7 +38,11 @@
             </n-card>
 
             <n-card size="small" class="prob-page__card" title="讨论区">
-              <n-empty description="讨论区即将开放" />
+              <CommentSection
+                :post-type="0"
+                :post-ident="prob.probNo"
+                :image-base-path="imageBasePath"
+              />
             </n-card>
           </div>
 
@@ -161,7 +165,6 @@ import {
   NCard,
   NDescriptions,
   NDescriptionsItem,
-  NEmpty,
   NFlex,
   NForm,
   NFormItem,
@@ -185,6 +188,7 @@ import {
 } from '@vicons/ionicons5'
 
 import MainLayout from '@/layouts/MainLayout.vue'
+import CommentSection from '@/components/business/CommentSection.vue'
 import MarkdownBody from '@/components/common/MarkdownBody.vue'
 import ProbTagsDisplay from '@/components/common/ProbTagsDisplay.vue'
 import { fetchProbDetail } from '@/api/modules/probs'
