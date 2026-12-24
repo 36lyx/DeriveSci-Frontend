@@ -2,6 +2,9 @@
   <MainLayout>
     <div class="collections">
       <n-card class="collections__search" title="查询题目" size="small">
+        <template v-if="authStore.isLoggedIn" #header-extra>
+          <n-button size="small" secondary @click="goUpload">上传题目</n-button>
+        </template>
         <n-form label-placement="left" label-width="72" :show-feedback="false">
           <n-grid cols="1 s:2" :x-gap="16" :y-gap="12" responsive="screen">
             <n-form-item-gi label="编号">
@@ -216,6 +219,10 @@ function rowProps(row: ProbListItem) {
       router.push({ name: 'Problem', params: { probNo: row.probNo } })
     },
   }
+}
+
+function goUpload() {
+  router.push({ name: 'ProblemUpload' })
 }
 
 const filteredProbs = computed(() => {

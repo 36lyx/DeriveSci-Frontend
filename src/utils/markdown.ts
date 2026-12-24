@@ -1,5 +1,7 @@
 import MarkdownIt from 'markdown-it'
 import { katex } from '@mdit/plugin-katex'
+import markdownItSub from 'markdown-it-sub'
+import markdownItSup from 'markdown-it-sup'
 
 const KATEX_MACROS: Record<string, string> = {
   '\\dif': '\\mathop{}\\!\\mathrm{d}',
@@ -29,13 +31,16 @@ const md = new MarkdownIt({
   html: true,
   linkify: true,
   breaks: false,
-}).use(katex, {
-  output: 'html',
-  throwOnError: false,
-  // Supports $...$, $$...$$, \(...\), \[...\]
-  delimiters: 'all',
-  macros: KATEX_MACROS,
 })
+  .use(katex, {
+    output: 'html',
+    throwOnError: false,
+    // Supports $...$, $$...$$, \(...\), \[...\]
+    delimiters: 'all',
+    macros: KATEX_MACROS,
+  })
+  .use(markdownItSub)
+  .use(markdownItSup)
 
 const defaultImageRender =
   md.renderer.rules.image ||

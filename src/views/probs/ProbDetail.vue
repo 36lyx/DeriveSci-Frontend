@@ -51,7 +51,7 @@
 
             <n-card size="small" class="prob-page__card prob-page__actions">
               <n-flex vertical :size="8">
-                <n-button v-if="canManage" block secondary @click="noopLink">
+                <n-button v-if="canManage" block secondary @click="goEdit">
                   <template #icon>
                     <n-icon :component="CreateOutline" />
                   </template>
@@ -191,6 +191,11 @@ function noopLink() {
 
 function goCollections() {
   router.push({ name: 'Collection' })
+}
+
+function goEdit() {
+  if (!prob.value) return
+  router.push({ name: 'ProblemEdit', params: { probNo: prob.value.probNo } })
 }
 
 function goFirstSolution() {

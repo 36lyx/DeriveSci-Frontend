@@ -6,8 +6,26 @@ export type ProbSearchContentResponse = ApiResponse<{ probNos: string[] }>
 export type ProbDetailResponse = ApiResponse<ProbDetail>
 export type SolDetailResponse = ApiResponse<SolDetail>
 
+export interface ProbCreatePayload {
+  probNo: string
+  title: string
+  statement: string
+  tags?: string[]
+  isOfficial?: boolean
+}
+
+export interface ProbEditPayload {
+  title?: string
+  statement?: string
+  tags?: string[]
+}
+
 export const fetchProbCollections = (): Promise<ProbCollectionsResponse> => {
   return request.get('/probs/collections/')
+}
+
+export const createProb = (payload: ProbCreatePayload): Promise<ProbDetailResponse> => {
+  return request.post('/probs/collections/', payload)
 }
 
 export const searchProbContent = (statement: string): Promise<ProbSearchContentResponse> => {
@@ -16,6 +34,13 @@ export const searchProbContent = (statement: string): Promise<ProbSearchContentR
 
 export const fetchProbDetail = (probNo: string): Promise<ProbDetailResponse> => {
   return request.get(`/probs/collections/${encodeURIComponent(probNo)}`)
+}
+
+export const updateProb = (
+  probNo: string,
+  payload: ProbEditPayload,
+): Promise<ProbDetailResponse> => {
+  return request.put(`/probs/collections/${encodeURIComponent(probNo)}`, payload)
 }
 
 export const fetchSolDetail = (probNo: string, solNo: number | string): Promise<SolDetailResponse> => {

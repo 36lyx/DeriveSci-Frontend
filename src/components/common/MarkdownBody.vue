@@ -26,7 +26,12 @@ const html = computed(() => renderMarkdown(props.source, props.imageBasePath))
 .markdown-body {
   color: inherit;
   background-color: transparent;
-  font-family: inherit;
+  font-family: var(--font-main);
+}
+
+.markdown-body :deep(code),
+.markdown-body :deep(pre) {
+  font-family: var(--font-mono);
 }
 
 .markdown-body :deep(img) {

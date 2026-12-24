@@ -26,10 +26,22 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: '题集' },
   },
   {
+    path: '/probs/upload',
+    name: 'ProblemUpload',
+    component: () => import('@/views/probs/ProbEdit.vue'),
+    meta: { title: '上传题目', requiresAuth: true },
+  },
+  {
     path: '/probs/collections/:probNo',
     name: 'Problem',
     component: () => import('@/views/probs/ProbDetail.vue'),
     meta: { title: '题目' },
+  },
+  {
+    path: '/probs/collections/:probNo/edit',
+    name: 'ProblemEdit',
+    component: () => import('@/views/probs/ProbEdit.vue'),
+    meta: { title: '编辑题目', requiresAuth: true },
   },
   {
     path: '/probs/collections/:probNo/solutions/:solNo',

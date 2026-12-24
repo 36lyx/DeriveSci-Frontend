@@ -88,6 +88,7 @@ import {
   MenuOutline,
   LayersOutline,
   ChatbubbleEllipsesOutline,
+  CloudUploadOutline,
   LogOutOutline,
   PersonRemoveOutline,
 } from '@vicons/ionicons5'
@@ -126,6 +127,11 @@ const menuOptions: MenuOption[] = [
 
 const userMenuOptions: DropdownOption[] = [
   {
+    label: '上传题目',
+    key: 'upload',
+    icon: renderIcon(CloudUploadOutline),
+  },
+  {
     label: '登出',
     key: 'logout',
     icon: renderIcon(LogOutOutline),
@@ -149,6 +155,10 @@ function handleMobileMenu(key: string) {
 }
 
 async function handleUserMenu(key: string | number) {
+  if (key === 'upload') {
+    router.push({ name: 'ProblemUpload' })
+    return
+  }
   if (key === 'logout') {
     await handleLogout()
     return
