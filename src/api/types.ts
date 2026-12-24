@@ -9,7 +9,7 @@ export interface User {
 
 export interface ProbListItem {
   probNo: string
-  title: string | null
+  title: string
   tags: string[]
   isOfficial: boolean
   reviewStatus: number // -1 待审, 0 拒绝, 1 通过

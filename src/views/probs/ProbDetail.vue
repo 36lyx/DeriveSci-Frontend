@@ -29,7 +29,7 @@
               </n-flex>
             </n-card>
 
-            <n-card size="small" class="prob-page__card" title="题目内容">
+            <n-card size="small" class="prob-page__card" :title="prob.title">
               <MarkdownBody
                 class="prob-page__statement"
                 :source="prob.statement"

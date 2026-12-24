@@ -7,10 +7,6 @@
   display: none !important;
 }
 
-.katex {
-  font-size: 1em;
-}
-
 p.katex-block {
   overflow-x: auto;
 }

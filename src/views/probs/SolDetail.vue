@@ -29,7 +29,7 @@
               </n-flex>
             </n-card>
 
-            <n-card size="small" class="sol-page__card" title="题解内容">
+            <n-card size="small" class="sol-page__card" :title="sol.title">
               <MarkdownBody
                 class="sol-page__statement"
                 :source="sol.content"
@@ -47,10 +47,8 @@
           </div>
 
           <aside class="sol-page__side">
-            <ProbSummaryCard :prob="sol.prob" />
-
             <SolSummaryCard :created-at="sol.createdAt" :updated-at="sol.updatedAt" />
-
+            <ProbSummaryCard :prob="sol.prob" />
             <n-card size="small" class="sol-page__card" title="更多题解">
               <div v-if="sol.suggested.length" class="sol-page__suggested">
                 <button
@@ -113,22 +111,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  NAvatar,
-  NButton,
-  NCard,
-  NFlex,
-  NIcon,
-  NResult,
-  NSpin,
-  NText,
-} from 'naive-ui'
-import {
-  ArrowBackOutline,
-  CreateOutline,
-  ImageOutline,
-  TrashOutline,
-} from '@vicons/ionicons5'
+import { NAvatar, NButton, NCard, NFlex, NIcon, NResult, NSpin, NText } from 'naive-ui'
+import { ArrowBackOutline, CreateOutline, ImageOutline, TrashOutline } from '@vicons/ionicons5'
 
 import MainLayout from '@/layouts/MainLayout.vue'
 import CommentSection from '@/components/business/CommentSection.vue'
@@ -158,14 +142,10 @@ const canManage = computed(() => {
   return sol.value.source?.uid === authStore.userInfo?.uid
 })
 
-const postIdent = computed(() =>
-  sol.value ? `${sol.value.probNo},${sol.value.solNo}` : '',
-)
+const postIdent = computed(() => (sol.value ? `${sol.value.probNo},${sol.value.solNo}` : ''))
 
 const imageBasePath = computed(() =>
-  sol.value
-    ? `/images/1/${encodeURIComponent(`${sol.value.probNo},${sol.value.solNo}`)}/`
-    : '',
+  sol.value ? `/images/1/${encodeURIComponent(`${sol.value.probNo},${sol.value.solNo}`)}/` : '',
 )
 
 function noopLink() {
