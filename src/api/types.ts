@@ -17,7 +17,7 @@ export interface ProbListItem {
 }
 
 export interface ProbAnswerField {
-  tag: string
+  label: string
 }
 
 export interface ProbDetail extends ProbListItem {

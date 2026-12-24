@@ -1,10 +1,11 @@
 <template>
-  <div class="markdown-body" v-html="html" />
+  <div class="markdown-body" :class="{ 'markdown-body--invert-images': isDark }" v-html="html" />
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { renderMarkdown } from '@/utils/markdown'
+import { useTheme } from '@/composables/useTheme'
 
 const props = withDefaults(
   defineProps<{
@@ -17,6 +18,7 @@ const props = withDefaults(
   },
 )
 
+const { isDark } = useTheme()
 const html = computed(() => renderMarkdown(props.source, props.imageBasePath))
 </script>
 
@@ -24,5 +26,10 @@ const html = computed(() => renderMarkdown(props.source, props.imageBasePath))
 .markdown-body {
   color: inherit;
   background-color: transparent;
+  font-family: inherit;
+}
+
+.markdown-body--invert-images :deep(img:not(.avatar):not(.no-invert)) {
+  filter: invert(1);
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <n-layout-header class="header" bordered>
-    <n-flex class="header__container" align="center" justify="space-between">
-      <n-flex align="center" :size="12">
+    <n-flex class="header__container" align="center" justify="space-between" :wrap="false">
+      <n-flex class="header__left" align="center" :size="12" :wrap="false">
         <n-avatar
           class="header__brand"
           round
@@ -10,13 +10,23 @@
           src="/favicon-inverted.svg"
           @click="goHome"
         />
-        <n-text v-if="pageTitle" class="header__title" strong>
+        <n-text
+          v-if="pageTitle"
+          class="header__title"
+          strong
+          :title="pageTitle"
+        >
           <span v-if="pageTitleMono" class="header__title-mono">{{ pageTitleMono }}</span>
-          <span v-if="pageTitleMono && pageTitleText"> </span>
-          <span v-if="pageTitleText">{{ pageTitleText }}</span>
+          <span
+            v-if="pageTitleText"
+            class="header__title-text"
+            :class="{ 'header__title-text--after-mono': !!pageTitleMono }"
+          >
+            {{ pageTitleText }}
+          </span>
         </n-text>
       </n-flex>
-      <n-flex align="center">
+      <n-flex class="header__right" align="center" :wrap="false">
         <n-menu
           v-if="!mobile"
           :options="menuOptions"
@@ -33,14 +43,14 @@
           :options="userMenuOptions"
           @select="handleUserMenu"
         >
-          <n-flex align="center" :size="8" class="header__user">
+          <n-flex align="center" :size="8" class="header__user" :wrap="false">
             <n-avatar
               round
               size="medium"
               object-fit="cover"
               :src="authStore.userInfo?.avatar || undefined"
             />
-            <n-text>{{ authStore.userInfo?.userName }}</n-text>
+            <n-text class="header__user-name">{{ authStore.userInfo?.userName }}</n-text>
           </n-flex>
         </n-dropdown>
         <n-button v-else type="primary" ghost>登录 / 注册</n-button>
@@ -211,30 +221,59 @@ function handleUnregister() {
 .header__container {
   height: 100%;
   padding: 0 20px 0 10px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.header__left {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.header__right {
+  flex: 0 0 auto;
+  flex-shrink: 0;
 }
 
 .header__brand {
+  flex-shrink: 0;
   cursor: pointer;
 }
 
 .header__title {
+  flex: 1 1 auto;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-sans);
   font-size: 16px;
-  white-space: nowrap;
 }
 
 .header__title-mono {
   font-family: var(--font-mono);
 }
 
+.header__title-text--after-mono {
+  margin-left: 0.5em;
+}
+
 .header__menu {
   width: max-content;
+  flex-shrink: 0;
 }
 
 .header__user {
+  flex-shrink: 0;
   cursor: pointer;
   padding: 4px 8px;
   border-radius: 6px;
+}
+
+.header__user-name {
+  white-space: nowrap;
 }
 
 .header__user:hover {

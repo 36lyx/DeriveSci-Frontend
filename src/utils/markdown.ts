@@ -1,7 +1,6 @@
 import MarkdownIt from 'markdown-it'
 import { katex } from '@mdit/plugin-katex'
 
-/** Macros aligned with DeriveSci/static/js/md-render.js */
 const KATEX_MACROS: Record<string, string> = {
   '\\dif': '\\mathop{}\\!\\mathrm{d}',
   '\\dx': '\\dif{x}',

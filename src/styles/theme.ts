@@ -13,7 +13,7 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
 
     primaryColor: '#34AAE0',
     primaryColorHover: '#5BBBE6',
-    primaryColorPressed: '#2A8CB8',
+    primaryColorPressed: '#2688A8',
     primaryColorSuppl: '#7ECBED',
 
     errorColor: '#F56C6C',
@@ -40,7 +40,7 @@ export const darkThemeOverrides: GlobalThemeOverrides = {
 
     primaryColor: '#3BA7D8',
     primaryColorHover: '#58B8E3',
-    primaryColorPressed: '#2781AD',
+    primaryColorPressed: '#2688A8',
     primaryColorSuppl: '#6AC1E5',
 
     errorColor: '#E57373',

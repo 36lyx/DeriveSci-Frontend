@@ -2,12 +2,7 @@
   <MainLayout>
     <div class="prob-page">
       <n-spin :show="loading">
-        <n-result
-          v-if="error"
-          status="error"
-          :title="error"
-          class="prob-page__error"
-        >
+        <n-result v-if="error" status="error" :title="error" class="prob-page__error">
           <template #footer>
             <n-button @click="goCollections">返回题集</n-button>
           </template>
@@ -49,12 +44,33 @@
 
           <aside class="prob-page__side">
             <n-card size="small" class="prob-page__card" title="题目概要">
-              <n-descriptions :column="1" label-placement="left" size="small">
+              <n-descriptions
+                class="prob-page__summary"
+                :column="1"
+                label-placement="left"
+                label-align="right"
+                content-class="prob-page__summary-value"
+                separator=""
+                size="small"
+              >
+                <n-descriptions-item label="编号">
+                  <span class="prob-page__probno">{{ prob.probNo }}</span>
+                </n-descriptions-item>
                 <n-descriptions-item label="创建时间">
-                  {{ formatTime(prob.createdAt) }}
+                  <n-tooltip>
+                    <template #trigger>
+                      <span>{{ formatRelativeTime(prob.createdAt) }}</span>
+                    </template>
+                    {{ formatAbsoluteTime(prob.createdAt) }}
+                  </n-tooltip>
                 </n-descriptions-item>
                 <n-descriptions-item label="最后修改">
-                  {{ formatTime(prob.updatedAt) }}
+                  <n-tooltip>
+                    <template #trigger>
+                      <span>{{ formatRelativeTime(prob.updatedAt) }}</span>
+                    </template>
+                    {{ formatAbsoluteTime(prob.updatedAt) }}
+                  </n-tooltip>
                 </n-descriptions-item>
                 <n-descriptions-item v-if="prob.tags.length" label="题目标签">
                   <ProbTagsDisplay :tags="prob.tags" />
@@ -65,42 +81,42 @@
               </n-descriptions>
             </n-card>
 
-            <n-card size="small" class="prob-page__card" title="功能">
+            <n-card size="small" class="prob-page__card prob-page__actions">
               <n-flex vertical :size="8">
-                <n-button
-                  v-if="canManage"
-                  block
-                  secondary
-                  @click="noopLink"
-                >
+                <n-button v-if="canManage" block secondary @click="noopLink">
+                  <template #icon>
+                    <n-icon :component="CreateOutline" />
+                  </template>
                   编辑题目
                 </n-button>
-                <n-button
-                  v-if="canManage"
-                  block
-                  secondary
-                  type="error"
-                  @click="noopLink"
-                >
+                <n-button v-if="canManage" block secondary type="error" @click="noopLink">
+                  <template #icon>
+                    <n-icon :component="TrashOutline" />
+                  </template>
                   删除题目
                 </n-button>
-                <n-button
-                  v-if="canManage"
-                  block
-                  secondary
-                  @click="noopLink"
-                >
+                <n-button v-if="canManage" block secondary @click="noopLink">
+                  <template #icon>
+                    <n-icon :component="ImageOutline" />
+                  </template>
                   图片管理
                 </n-button>
-                <n-button block secondary @click="noopLink">查看题解</n-button>
-                <n-button block secondary @click="noopLink">上传题解</n-button>
-                <n-button
-                  v-if="authStore.isAdmin"
-                  block
-                  secondary
-                  type="warning"
-                  @click="noopLink"
-                >
+                <n-button block secondary @click="noopLink">
+                  <template #icon>
+                    <n-icon :component="BookOutline" />
+                  </template>
+                  查看题解
+                </n-button>
+                <n-button block secondary @click="noopLink">
+                  <template #icon>
+                    <n-icon :component="CloudUploadOutline" />
+                  </template>
+                  上传题解
+                </n-button>
+                <n-button v-if="authStore.isAdmin" block secondary type="warning" @click="noopLink">
+                  <template #icon>
+                    <n-icon :component="prob.isOfficial ? RemoveCircleOutline : AddCircleOutline" />
+                  </template>
                   {{ prob.isOfficial ? '从官方题目移除' : '添加到官方题目' }}
                 </n-button>
               </n-flex>
@@ -113,11 +129,10 @@
               title="提交答案"
             >
               <n-form :show-feedback="false" @submit.prevent="handleSubmit">
-                <n-form-item
-                  v-for="(field, index) in prob.answerFields"
-                  :key="index"
-                  :label="field.tag"
-                >
+                <n-form-item v-for="(field, index) in prob.answerFields" :key="index">
+                  <template #label>
+                    <MarkdownBody class="prob-page__answer-label" :source="field.label + '：'" />
+                  </template>
                   <n-input
                     v-model:value="answers[index]"
                     type="textarea"
@@ -150,13 +165,24 @@ import {
   NFlex,
   NForm,
   NFormItem,
+  NIcon,
   NInput,
   NResult,
   NSpin,
   NTag,
   NText,
+  NTooltip,
   useMessage,
 } from 'naive-ui'
+import {
+  AddCircleOutline,
+  BookOutline,
+  CloudUploadOutline,
+  CreateOutline,
+  ImageOutline,
+  RemoveCircleOutline,
+  TrashOutline,
+} from '@vicons/ionicons5'
 
 import MainLayout from '@/layouts/MainLayout.vue'
 import MarkdownBody from '@/components/common/MarkdownBody.vue'
@@ -165,6 +191,7 @@ import { fetchProbDetail } from '@/api/modules/probs'
 import type { ProbDetail } from '@/api/types'
 import { useAuthStore } from '@/stores/modules/auth'
 import { usePageTitle } from '@/composables/usePageTitle'
+import { formatAbsoluteTime, formatRelativeTime } from '@/utils/datetime'
 
 const route = useRoute()
 const router = useRouter()
@@ -188,13 +215,6 @@ const canManage = computed(() => {
 const imageBasePath = computed(() =>
   prob.value ? `/images/0/${encodeURIComponent(prob.value.probNo)}/` : '',
 )
-
-function formatTime(iso: string) {
-  if (!iso) return '—'
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleString('zh-CN', { hour12: false })
-}
 
 function noopLink() {
   // Outbound navigation is intentionally disabled for now.
@@ -295,8 +315,51 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
 }
 
+.prob-page__summary :deep(.n-descriptions-table-content__label) {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  width: 5.5em;
+  padding-right: 12px;
+  text-align: right;
+  vertical-align: top;
+}
+
+.prob-page__summary :deep(.n-descriptions-table-content) {
+  width: 100%;
+}
+
+.prob-page__summary :deep(.n-descriptions-table-content__content),
+.prob-page__summary :deep(.prob-page__summary-value) {
+  display: inline-block;
+  max-width: calc(100% - 6.5em);
+  min-width: 0;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.prob-page__probno {
+  font-family: var(--font-mono);
+}
+
 .prob-page__statement {
   min-height: 80px;
+}
+
+.prob-page__answer-label {
+  font-weight: normal;
+}
+
+.prob-page__answer-label :deep(p) {
+  display: inline;
+  margin: 0;
+}
+
+.prob-page__answer-label :deep(.katex-display),
+.prob-page__answer-label :deep(p.katex-block) {
+  display: inline;
+  margin: 0;
 }
 
 .prob-page__submit {

@@ -20,7 +20,6 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
 import {
   NGlobalStyle,
   NConfigProvider,
@@ -31,11 +30,7 @@ import {
 import { zhCN } from 'naive-ui'
 
 import { lightThemeOverrides, darkThemeOverrides, darkTheme } from '@/styles/theme'
+import { useTheme } from '@/composables/useTheme'
 
-const isDark = ref(false)
-
-const savedTheme = localStorage.getItem('theme')
-if (savedTheme === 'dark') isDark.value = true
-else if (savedTheme === 'light') isDark.value = false
-else isDark.value = window.matchMedia('(prefers-color-scheme: dark)').matches
+const { isDark } = useTheme()
 </script>
