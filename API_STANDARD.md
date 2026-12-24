@@ -134,7 +134,7 @@
 - `data`
   - `probNos: list`：内容匹配且当前用户可查看的题目编号列表。
 
-#### `GET /api/probs/<probno>`
+#### `GET /api/probs/collections/<probno>`
 
 调用时可选携带登录态。
 
@@ -142,4 +142,4 @@
 
 - `PAGE_NOT_FOUND`：题目不存在；
 - `NO_ACCESS`：当前用户无权查看该题；
-- `data`：题目详情。
+- `data`：题目详情，包含 `probNo`、`title`、`createdAt`、`updatedAt`、`tags: list`、`statement`、`isOfficial: bool`、`reviewStatus: int`、`reviewComment`、`source`（用户基本信息或 `null`）、`answerFields: list`（每项含 `tag`，不含标准答案）。

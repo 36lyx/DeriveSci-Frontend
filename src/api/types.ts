@@ -16,6 +16,18 @@ export interface ProbListItem {
   source: User | null
 }
 
+export interface ProbAnswerField {
+  tag: string
+}
+
+export interface ProbDetail extends ProbListItem {
+  createdAt: string
+  updatedAt: string
+  statement: string
+  reviewComment: string | null
+  answerFields: ProbAnswerField[]
+}
+
 export interface ApiResponse<T = unknown> {
   msg: string
   data: T

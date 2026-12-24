@@ -48,6 +48,7 @@
             size="small"
             :scroll-x="tableScrollX"
             :row-key="(row: ProbListItem) => row.probNo"
+            :row-props="rowProps"
           />
           <n-empty v-else class="collections__empty" description="暂无" />
         </n-spin>
@@ -58,6 +59,7 @@
 
 <script setup lang="ts">
 import { computed, h, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   NAvatar,
   NButton,
@@ -86,6 +88,7 @@ import type { ProbListItem } from '@/api/types'
 import { useAuthStore } from '@/stores/modules/auth'
 
 const message = useMessage()
+const router = useRouter()
 const authStore = useAuthStore()
 
 const loading = ref(false)
@@ -206,6 +209,15 @@ const columns = computed<DataTableColumns<ProbListItem>>(() => {
 
 const tableScrollX = computed(() => (authStore.isAdmin ? 730 : 640))
 
+function rowProps(row: ProbListItem) {
+  return {
+    style: 'cursor: pointer;',
+    onClick: () => {
+      router.push({ name: 'Problem', params: { probNo: row.probNo } })
+    },
+  }
+}
+
 const filteredProbs = computed(() => {
   const qNo = normalize(filters.probNo)
   const qTitle = normalize(filters.title)
@@ -305,6 +317,10 @@ onMounted(loadProbs)
   margin-top: 16px;
 }
 
+.collections__list {
+  overflow-x: auto;
+}
+
 .collections__list :deep(.prob-no) {
   font-family: var(--font-mono);
 }
@@ -319,7 +335,6 @@ onMounted(loadProbs)
   }
 
   .collections__list {
-    overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
 }

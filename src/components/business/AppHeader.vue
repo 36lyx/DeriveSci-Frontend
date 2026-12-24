@@ -10,7 +10,11 @@
           src="/favicon-inverted.svg"
           @click="goHome"
         />
-        <n-text v-if="pageTitle" class="header__title" strong>{{ pageTitle }}</n-text>
+        <n-text v-if="pageTitle" class="header__title" strong>
+          <span v-if="pageTitleMono" class="header__title-mono">{{ pageTitleMono }}</span>
+          <span v-if="pageTitleMono && pageTitleText"> </span>
+          <span v-if="pageTitleText">{{ pageTitleText }}</span>
+        </n-text>
       </n-flex>
       <n-flex align="center">
         <n-menu
@@ -51,9 +55,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, ref } from 'vue'
+import { h, ref } from 'vue'
 import type { Component } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import {
   NLayoutHeader,
   NFlex,
@@ -79,16 +83,15 @@ import {
 } from '@vicons/ionicons5'
 
 import { useAuthStore } from '@/stores/modules/auth'
+import { usePageTitle } from '@/composables/usePageTitle'
 import { useResponsive } from '@/composables/useResponsive'
 
 const authStore = useAuthStore()
-const route = useRoute()
 const router = useRouter()
 const dialog = useDialog()
 const message = useMessage()
 const { mobile } = useResponsive()
-
-const pageTitle = computed(() => (route.meta.title as string | undefined) || '')
+const { pageTitle, pageTitleMono, pageTitleText } = usePageTitle()
 
 function goHome() {
   router.push({ name: 'Dashboard' })
@@ -218,6 +221,10 @@ function handleUnregister() {
   font-family: var(--font-sans);
   font-size: 16px;
   white-space: nowrap;
+}
+
+.header__title-mono {
+  font-family: var(--font-mono);
 }
 
 .header__menu {

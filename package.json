@@ -15,8 +15,12 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
+    "@mdit/plugin-katex": "^1.2.1",
     "@vicons/ionicons5": "^0.13.0",
     "axios": "^1.20.0",
+    "github-markdown-css": "^5.9.0",
+    "katex": "^0.19.1",
+    "markdown-it": "^15.2.1",
     "naive-ui": "^2.45.3",
     "pinia": "^4.0.3",
     "vue": "^3.5.40",
@@ -24,6 +28,7 @@
   },
   "devDependencies": {
     "@tsconfig/node24": "^24.0.4",
+    "@types/markdown-it": "^14.2.0",
     "@types/node": "^24.13.3",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/eslint-config-typescript": "^14.9.0",
