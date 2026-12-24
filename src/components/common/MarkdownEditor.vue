@@ -51,7 +51,7 @@ const message = useMessage()
 const imageBasePath = computed(() => {
   const ident = props.imagePostIdent.trim()
   if (!ident) return ''
-  return `/images/${props.imagePostType}/${encodeURIComponent(ident)}/`
+  return `/api/images/${props.imagePostType}/${encodeURIComponent(ident)}/`
 })
 
 provide('markdownEditorSource', content)

@@ -57,13 +57,20 @@
                   </template>
                   编辑题目
                 </n-button>
-                <n-button v-if="canManage" block secondary type="error" @click="noopLink">
+                <n-button
+                  v-if="canManage"
+                  block
+                  secondary
+                  type="error"
+                  :loading="deleting"
+                  @click="handleDelete"
+                >
                   <template #icon>
                     <n-icon :component="TrashOutline" />
                   </template>
                   删除题目
                 </n-button>
-                <n-button v-if="canManage" block secondary @click="noopLink">
+                <n-button v-if="canManage" block secondary @click="goImages">
                   <template #icon>
                     <n-icon :component="ImageOutline" />
                   </template>
@@ -86,7 +93,14 @@
                   </template>
                   上传题解
                 </n-button>
-                <n-button v-if="authStore.isAdmin" block secondary type="warning" @click="noopLink">
+                <n-button
+                  v-if="authStore.isAdmin"
+                  block
+                  secondary
+                  type="warning"
+                  :loading="togglingOfficial"
+                  @click="handleToggleOfficial"
+                >
                   <template #icon>
                     <n-icon :component="prob.isOfficial ? RemoveCircleOutline : AddCircleOutline" />
                   </template>
@@ -126,7 +140,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   NAvatar,
@@ -140,6 +154,7 @@ import {
   NResult,
   NSpin,
   NText,
+  useDialog,
   useMessage,
 } from 'naive-ui'
 import {
@@ -157,18 +172,21 @@ import MainLayout from '@/layouts/MainLayout.vue'
 import CommentSection from '@/components/business/CommentSection.vue'
 import MarkdownBody from '@/components/common/MarkdownBody.vue'
 import ProbSummaryCard from '@/components/common/ProbSummaryCard.vue'
-import { fetchProbDetail } from '@/api/modules/probs'
+import { deleteProb, fetchProbDetail, setProbOfficial } from '@/api/modules/probs'
 import type { ProbDetail } from '@/api/types'
 import { useAuthStore } from '@/stores/modules/auth'
 import { usePageTitle } from '@/composables/usePageTitle'
 
 const route = useRoute()
 const router = useRouter()
+const dialog = useDialog()
 const message = useMessage()
 const authStore = useAuthStore()
 const { setPageTitle, clearPageTitle } = usePageTitle()
 
 const loading = ref(false)
+const deleting = ref(false)
+const togglingOfficial = ref(false)
 const error = ref('')
 const prob = ref<ProbDetail | null>(null)
 const answers = ref<string[]>([])
@@ -182,7 +200,7 @@ const canManage = computed(() => {
 })
 
 const imageBasePath = computed(() =>
-  prob.value ? `/images/0/${encodeURIComponent(prob.value.probNo)}/` : '',
+  prob.value ? `/api/images/0/${encodeURIComponent(prob.value.probNo)}/` : '',
 )
 
 function noopLink() {
@@ -198,6 +216,11 @@ function goEdit() {
   router.push({ name: 'ProblemEdit', params: { probNo: prob.value.probNo } })
 }
 
+function goImages() {
+  if (!prob.value) return
+  router.push({ name: 'ProblemImages', params: { probNo: prob.value.probNo } })
+}
+
 function goFirstSolution() {
   if (!prob.value || prob.value.firstSolNo == null) return
   router.push({
@@ -208,6 +231,80 @@ function goFirstSolution() {
 
 function handleSubmit() {
   message.info('提交答案功能即将开放')
+}
+
+function handleDelete() {
+  if (!prob.value) return
+  const currentProbNo = prob.value.probNo
+  const confirmProbNo = ref('')
+  const d = dialog.error({
+    title: '确认删除题目吗？',
+    content: () =>
+      h('div', { style: 'display: flex; flex-direction: column; gap: 12px;' }, [
+        h(
+          'p',
+          null,
+          `删除后题目「${currentProbNo}」及其题解、评论、图片将无法恢复。请输入题目编号以确认。`,
+        ),
+        h(NInput, {
+          placeholder: `请输入 ${currentProbNo}`,
+          defaultValue: '',
+          inputProps: {
+            autocomplete: 'off',
+            spellcheck: 'false',
+            style: 'font-family: var(--font-mono);',
+          },
+          onUpdateValue: (value: string) => {
+            confirmProbNo.value = value
+          },
+        }),
+      ]),
+    positiveText: '确认删除',
+    negativeText: '取消',
+    closable: false,
+    maskClosable: false,
+    onPositiveClick: async () => {
+      if (confirmProbNo.value.trim() !== currentProbNo) {
+        message.warning('题目编号不一致')
+        return false
+      }
+      d.loading = true
+      deleting.value = true
+      try {
+        await deleteProb(currentProbNo, confirmProbNo.value.trim())
+        message.success('题目已删除')
+        router.push({ name: 'Collection' })
+        return true
+      } catch (error: unknown) {
+        const err = error as { msg?: string }
+        message.error(`删除失败：${err.msg || '未知错误'}`)
+        return false
+      } finally {
+        d.loading = false
+        deleting.value = false
+      }
+    },
+    onNegativeClick: () => {
+      message.info('已取消删除')
+    },
+  })
+}
+
+async function handleToggleOfficial() {
+  if (!prob.value || togglingOfficial.value) return
+  const current = prob.value
+  const nextOfficial = !current.isOfficial
+  togglingOfficial.value = true
+  try {
+    const res = await setProbOfficial(current.probNo, nextOfficial)
+    current.isOfficial = res.data.isOfficial
+    message.success(res.data.isOfficial ? '已添加到官方题目' : '已从官方题目移除')
+  } catch (error: unknown) {
+    const err = error as { msg?: string }
+    message.error(`操作失败：${err.msg || '未知错误'}`)
+  } finally {
+    togglingOfficial.value = false
+  }
 }
 
 async function loadProb(no: string) {

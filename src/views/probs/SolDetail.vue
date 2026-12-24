@@ -93,7 +93,7 @@
                   </template>
                   删除题解
                 </n-button>
-                <n-button v-if="canManage" block secondary @click="noopLink">
+                <n-button v-if="canManage" block secondary @click="goImages">
                   <template #icon>
                     <n-icon :component="ImageOutline" />
                   </template>
@@ -145,7 +145,7 @@ const canManage = computed(() => {
 const postIdent = computed(() => (sol.value ? `${sol.value.probNo},${sol.value.solNo}` : ''))
 
 const imageBasePath = computed(() =>
-  sol.value ? `/images/1/${encodeURIComponent(`${sol.value.probNo},${sol.value.solNo}`)}/` : '',
+  sol.value ? `/api/images/1/${encodeURIComponent(`${sol.value.probNo},${sol.value.solNo}`)}/` : '',
 )
 
 function noopLink() {
@@ -156,6 +156,17 @@ function goProblem() {
   const no = sol.value?.probNo || probNo.value
   if (!no) return
   router.push({ name: 'Problem', params: { probNo: no } })
+}
+
+function goImages() {
+  if (!sol.value) return
+  router.push({
+    name: 'SolutionImages',
+    params: {
+      probNo: sol.value.probNo,
+      solNo: String(sol.value.solNo),
+    },
+  })
 }
 
 function goSolution(item: SolListItem) {

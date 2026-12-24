@@ -44,9 +44,21 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: '编辑题目', requiresAuth: true },
   },
   {
+    path: '/probs/collections/:probNo/images/',
+    name: 'ProblemImages',
+    component: () => import('@/views/images/ImageList.vue'),
+    meta: { title: '图片列表', requiresAuth: true, postType: 0 },
+  },
+  {
     path: '/probs/collections/:probNo/solutions/:solNo',
     name: 'Solution',
     component: () => import('@/views/probs/SolDetail.vue'),
     meta: { title: '题解' },
+  },
+  {
+    path: '/probs/collections/:probNo/solutions/:solNo/images/',
+    name: 'SolutionImages',
+    component: () => import('@/views/images/ImageList.vue'),
+    meta: { title: '图片列表', requiresAuth: true, postType: 1 },
   },
 ]

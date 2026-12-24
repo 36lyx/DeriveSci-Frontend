@@ -43,6 +43,28 @@ export const updateProb = (
   return request.put(`/probs/collections/${encodeURIComponent(probNo)}`, payload)
 }
 
+export const deleteProb = (
+  probNo: string,
+  confirmProbNo: string,
+): Promise<ApiResponse> => {
+  return request.delete(`/probs/collections/${encodeURIComponent(probNo)}`, {
+    data: { probNo: confirmProbNo },
+  })
+}
+
+export type ProbSetOfficialResponse = ApiResponse<{ isOfficial: boolean }>
+
+export const setProbOfficial = (
+  probNo: string,
+  isOfficial?: boolean,
+): Promise<ProbSetOfficialResponse> => {
+  const payload = isOfficial === undefined ? {} : { isOfficial }
+  return request.post(
+    `/probs/collections/${encodeURIComponent(probNo)}/set-official`,
+    payload,
+  )
+}
+
 export const fetchSolDetail = (probNo: string, solNo: number | string): Promise<SolDetailResponse> => {
   return request.get(
     `/probs/collections/${encodeURIComponent(probNo)}/solutions/${encodeURIComponent(String(solNo))}`,
