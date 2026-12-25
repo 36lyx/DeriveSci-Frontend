@@ -16,6 +16,7 @@ export interface ProbCreatePayload {
   probNo: string
   title: string
   statement: string
+  /** Tag titles (not ids). */
   tags?: string[]
   isOfficial?: boolean
 }
@@ -23,6 +24,7 @@ export interface ProbCreatePayload {
 export interface ProbEditPayload {
   title?: string
   statement?: string
+  /** Tag titles (not ids). */
   tags?: string[]
 }
 

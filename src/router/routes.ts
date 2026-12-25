@@ -26,6 +26,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: '题集' },
   },
   {
+    path: '/probs/tags/:tagId/',
+    name: 'Tag',
+    component: () => import('@/views/probs/ProbTag.vue'),
+    meta: { title: '题目标签' },
+  },
+  {
     path: '/probs/upload',
     name: 'ProblemUpload',
     component: () => import('@/views/probs/ProbEdit.vue'),

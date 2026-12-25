@@ -35,7 +35,7 @@
         </n-tooltip>
       </n-descriptions-item>
       <n-descriptions-item v-if="prob.tags.length" label="题目标签">
-        <ProbTagsDisplay :tags="prob.tags" />
+        <ProbTagsDisplay :tags="prob.tags" clickable />
       </n-descriptions-item>
       <n-descriptions-item v-if="prob.isOfficial" label="类型">
         <n-tag size="small" type="info" :bordered="false">官方题目</n-tag>

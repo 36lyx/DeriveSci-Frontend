@@ -167,7 +167,7 @@ async function loadForEdit(probNo: string) {
     }
     form.probNo = res.data.probNo
     form.title = res.data.title || ''
-    form.tags = [...res.data.tags]
+    form.tags = res.data.tags.map((tag) => tag.title)
     form.statement = res.data.statement || ''
     setPageTitle({ mono: res.data.probNo, text: '编辑题目' })
   } catch (err: unknown) {

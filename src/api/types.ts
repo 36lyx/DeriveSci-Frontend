@@ -7,10 +7,15 @@ export interface User {
   avatar: string | null
 }
 
+export interface TagRef {
+  id: number
+  title: string
+}
+
 export interface ProbListItem {
   probNo: string
   title: string
-  tags: string[]
+  tags: TagRef[]
   isOfficial: boolean
   reviewStatus: number // -1 待审, 0 拒绝, 1 通过
   source: User | null
