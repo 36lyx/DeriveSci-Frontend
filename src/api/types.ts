@@ -25,6 +25,21 @@ export interface ProbAnswerField {
   label: string
 }
 
+/** Judgment mode for one subproblem schema. */
+export type AnswerMode = 'exact' | 'antiderivative'
+
+/**
+ * Stored answer schema (one subproblem).
+ * Each testpoint is `[context, gold]` or a bare gold string.
+ */
+export interface AnswerSchema {
+  label?: string
+  tps: Array<[Record<string, unknown>, string] | string>
+  mode?: AnswerMode | string
+  imag_variables?: string[]
+  variables?: string[]
+}
+
 export interface ProbDetail extends ProbListItem {
   createdAt: string
   updatedAt: string
@@ -33,6 +48,10 @@ export interface ProbDetail extends ProbListItem {
   answerFields: ProbAnswerField[]
   /** Smallest solNo for this problem, or null when none exist */
   firstSolNo: number | null
+  /**
+   * Full answer schemas. Only present when the current user may edit the problem.
+   */
+  answer?: AnswerSchema[]
 }
 
 export interface ProbSummary extends ProbListItem {

@@ -14,8 +14,8 @@
             ref="formRef"
             :model="form"
             :rules="rules"
-            label-placement="left"
-            label-width="108"
+            :label-placement="mobile ? 'top' : 'left'"
+            :label-width="mobile ? 'auto' : 108"
             require-mark-placement="right-hanging"
           >
             <n-form-item label="题目编号" path="probNo">
@@ -49,13 +49,8 @@
               />
             </n-form-item>
 
-            <n-form-item label="答案">
-              <n-input
-                disabled
-                type="textarea"
-                :autosize="{ minRows: 2, maxRows: 4 }"
-                placeholder="答案编辑即将开放"
-              />
+            <n-form-item label="答案" class="prob-edit__answer" :show-feedback="false">
+              <AnswerEditor ref="answerEditorRef" v-model="form.answer" />
             </n-form-item>
 
             <n-form-item v-if="!isEdit && authStore.isAdmin" label="官方题目">
@@ -97,17 +92,22 @@ import type { FormInst, FormRules } from 'naive-ui'
 import MainLayout from '@/layouts/MainLayout.vue'
 import MarkdownEditor from '@/components/common/MarkdownEditor.vue'
 import ProbTagsInput from '@/components/common/ProbTagsInput.vue'
+import AnswerEditor from '@/components/forms/AnswerEditor.vue'
 import { createProb, fetchProbDetail, updateProb } from '@/api/modules/probs'
+import type { AnswerSchema } from '@/api/types'
 import { useAuthStore } from '@/stores/modules/auth'
 import { usePageTitle } from '@/composables/usePageTitle'
+import { useResponsive } from '@/composables/useResponsive'
 
 const route = useRoute()
 const router = useRouter()
 const message = useMessage()
 const authStore = useAuthStore()
 const { setPageTitle, clearPageTitle } = usePageTitle()
+const { mobile } = useResponsive()
 
 const formRef = ref<FormInst | null>(null)
+const answerEditorRef = ref<InstanceType<typeof AnswerEditor> | null>(null)
 const loading = ref(false)
 const submitting = ref(false)
 const error = ref('')
@@ -117,6 +117,7 @@ const form = reactive({
   title: '',
   tags: [] as string[],
   statement: '',
+  answer: [] as AnswerSchema[],
   isOfficial: true,
 })
 
@@ -169,6 +170,7 @@ async function loadForEdit(probNo: string) {
     form.title = res.data.title || ''
     form.tags = res.data.tags.map((tag) => tag.title)
     form.statement = res.data.statement || ''
+    form.answer = Array.isArray(res.data.answer) ? res.data.answer : []
     setPageTitle({ mono: res.data.probNo, text: '编辑题目' })
   } catch (err: unknown) {
     const e = err as { msg?: string }
@@ -191,6 +193,12 @@ async function handleSubmit() {
     return
   }
 
+  const answerError = answerEditorRef.value?.validate()
+  if (answerError) {
+    message.warning(answerError)
+    return
+  }
+
   submitting.value = true
   try {
     if (isEdit.value) {
@@ -198,6 +206,7 @@ async function handleSubmit() {
         title: form.title.trim(),
         statement: form.statement,
         tags: form.tags,
+        answer: form.answer,
       })
       message.success('题目已保存')
       router.push({ name: 'Problem', params: { probNo: form.probNo } })
@@ -209,6 +218,7 @@ async function handleSubmit() {
       title: form.title.trim(),
       statement: form.statement,
       tags: form.tags,
+      answer: form.answer,
       ...(authStore.isAdmin ? { isOfficial: form.isOfficial } : {}),
     })
     message.success('题目已上传')
@@ -233,6 +243,7 @@ watch(
     form.title = ''
     form.tags = []
     form.statement = ''
+    form.answer = []
     form.isOfficial = true
     setPageTitle('上传题目')
   },
@@ -263,6 +274,10 @@ onBeforeUnmount(() => {
 
 .prob-edit__probno :deep(.n-input__input-el) {
   font-family: var(--font-mono);
+}
+
+.prob-edit__answer {
+  margin-top: 16px;
 }
 
 .prob-edit__actions {

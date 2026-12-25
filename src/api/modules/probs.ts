@@ -1,5 +1,6 @@
 import request from '@/api/index'
 import type {
+  AnswerSchema,
   ApiResponse,
   ProbDetail,
   ProbListItem,
@@ -18,6 +19,8 @@ export interface ProbCreatePayload {
   statement: string
   /** Tag titles (not ids). */
   tags?: string[]
+  /** Full answer schemas; omit or pass [] for no answer. */
+  answer?: AnswerSchema[]
   isOfficial?: boolean
 }
 
@@ -26,6 +29,8 @@ export interface ProbEditPayload {
   statement?: string
   /** Tag titles (not ids). */
   tags?: string[]
+  /** Full answer schemas; if present, replaces stored answer. */
+  answer?: AnswerSchema[]
 }
 
 export const fetchProbCollections = (): Promise<ProbCollectionsResponse> => {
