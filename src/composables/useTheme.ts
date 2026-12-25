@@ -1,5 +1,7 @@
 import { computed, ref, watchEffect } from 'vue'
 
+import { applyMarkdownTheme } from '@/styles/markdown-theme'
+
 function readInitialDark() {
   const saved = localStorage.getItem('theme')
   if (saved === 'dark') return true
@@ -11,6 +13,7 @@ const isDark = ref(readInitialDark())
 
 watchEffect(() => {
   document.documentElement.dataset.theme = isDark.value ? 'dark' : 'light'
+  applyMarkdownTheme(isDark.value)
 })
 
 export function useTheme() {

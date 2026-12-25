@@ -1,5 +1,9 @@
 <template>
-  <div class="markdown-body" :class="{ 'markdown-body--invert-images': isDark }" v-html="html" />
+  <div
+    class="markdown-body"
+    :class="{ 'markdown-body--invert-images': isDark }"
+    v-html="html"
+  />
 </template>
 
 <script setup lang="ts">
@@ -23,9 +27,13 @@ const html = computed(() => renderMarkdown(props.source, props.imageBasePath))
 </script>
 
 <style scoped>
+/*
+ * github-markdown-light/dark supply full chrome (tables, code, etc.).
+ * Keep surface transparent so the host card/page background shows through.
+ */
 .markdown-body {
   color: inherit;
-  background-color: transparent;
+  background-color: transparent !important;
   font-family: var(--font-main);
 }
 

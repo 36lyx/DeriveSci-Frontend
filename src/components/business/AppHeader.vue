@@ -53,7 +53,7 @@
             <n-text class="header__user-name">{{ authStore.userInfo?.userName }}</n-text>
           </n-flex>
         </n-dropdown>
-        <n-button v-else type="primary" ghost>登录 / 注册</n-button>
+        <n-button v-else type="primary" ghost @click="goLogin">登录 / 注册</n-button>
       </n-flex>
     </n-flex>
   </n-layout-header>
@@ -67,7 +67,7 @@
 <script setup lang="ts">
 import { h, ref } from 'vue'
 import type { Component } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   NLayoutHeader,
   NFlex,
@@ -99,6 +99,7 @@ import { useResponsive } from '@/composables/useResponsive'
 
 const authStore = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 const dialog = useDialog()
 const message = useMessage()
 const { mobile } = useResponsive()
@@ -106,6 +107,10 @@ const { pageTitle, pageTitleMono, pageTitleText } = usePageTitle()
 
 function goHome() {
   router.push({ name: 'Dashboard' })
+}
+
+function goLogin() {
+  router.push({ name: 'Login', query: { redirect: route.fullPath } })
 }
 
 const renderIcon = (icon: Component) => {
