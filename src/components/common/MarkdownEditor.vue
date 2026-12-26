@@ -31,6 +31,8 @@ const props = withDefaults(
   defineProps<{
     imagePostType?: number
     imagePostIdent?: string
+    /** Shown when uploading images without imagePostIdent. */
+    imageIdentRequiredMessage?: string
     placeholder?: string
     disabled?: boolean
     height?: string
@@ -38,6 +40,7 @@ const props = withDefaults(
   {
     imagePostType: 0,
     imagePostIdent: '',
+    imageIdentRequiredMessage: '请先填写题目编号，再上传图片',
     placeholder: '以 Markdown 格式输入内容',
     disabled: false,
     height: '420px',
@@ -90,7 +93,7 @@ const toolbars: ToolbarNames[] = [
 async function handleUploadImg(files: File[], callback: UploadImgCallBack) {
   const ident = props.imagePostIdent.trim()
   if (!ident) {
-    message.warning('请先填写题目编号，再上传图片')
+    message.warning(props.imageIdentRequiredMessage)
     callback([])
     return
   }

@@ -81,7 +81,7 @@
                   </template>
                   返回题目
                 </n-button>
-                <n-button v-if="canManage" block secondary @click="noopLink">
+                <n-button v-if="canManage" block secondary @click="goEdit">
                   <template #icon>
                     <n-icon :component="CreateOutline" />
                   </template>
@@ -156,6 +156,14 @@ function goProblem() {
   const no = sol.value?.probNo || probNo.value
   if (!no) return
   router.push({ name: 'Problem', params: { probNo: no } })
+}
+
+function goEdit() {
+  if (!sol.value) return
+  router.push({
+    name: 'SolutionEdit',
+    params: { probNo: sol.value.probNo, solNo: String(sol.value.solNo) },
+  })
 }
 
 function goImages() {

@@ -78,9 +78,40 @@ export const setProbOfficial = (
   )
 }
 
+export interface SolCreatePayload {
+  title: string
+  content: string
+}
+
+export interface SolEditPayload {
+  title?: string
+  content?: string
+}
+
+export const createSol = (
+  probNo: string,
+  payload: SolCreatePayload,
+): Promise<SolDetailResponse> => {
+  return request.post(
+    `/probs/collections/${encodeURIComponent(probNo)}/solutions/`,
+    payload,
+  )
+}
+
 export const fetchSolDetail = (probNo: string, solNo: number | string): Promise<SolDetailResponse> => {
   return request.get(
     `/probs/collections/${encodeURIComponent(probNo)}/solutions/${encodeURIComponent(String(solNo))}`,
+  )
+}
+
+export const updateSol = (
+  probNo: string,
+  solNo: number | string,
+  payload: SolEditPayload,
+): Promise<SolDetailResponse> => {
+  return request.put(
+    `/probs/collections/${encodeURIComponent(probNo)}/solutions/${encodeURIComponent(String(solNo))}`,
+    payload,
   )
 }
 

@@ -72,7 +72,7 @@
                   </template>
                   {{ prob.firstSolNo == null ? '暂无题解' : '查看题解' }}
                 </n-button>
-                <n-button block secondary @click="noopLink">
+                <n-button block secondary @click="goUploadSolution">
                   <template #icon>
                     <n-icon :component="CloudUploadOutline" />
                   </template>
@@ -244,6 +244,11 @@ function goFirstSolution() {
     name: 'Solution',
     params: { probNo: prob.value.probNo, solNo: String(prob.value.firstSolNo) },
   })
+}
+
+function goUploadSolution() {
+  if (!prob.value) return
+  router.push({ name: 'SolutionUpload', params: { probNo: prob.value.probNo } })
 }
 
 function clearAnswerError(index: number) {

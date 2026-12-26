@@ -56,10 +56,22 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: '图片列表', requiresAuth: true, postType: 0 },
   },
   {
+    path: '/probs/collections/:probNo/upload-solution',
+    name: 'SolutionUpload',
+    component: () => import('@/views/probs/SolEdit.vue'),
+    meta: { title: '上传题解', requiresAuth: true },
+  },
+  {
     path: '/probs/collections/:probNo/solutions/:solNo',
     name: 'Solution',
     component: () => import('@/views/probs/SolDetail.vue'),
     meta: { title: '题解' },
+  },
+  {
+    path: '/probs/collections/:probNo/solutions/:solNo/edit',
+    name: 'SolutionEdit',
+    component: () => import('@/views/probs/SolEdit.vue'),
+    meta: { title: '编辑题解', requiresAuth: true },
   },
   {
     path: '/probs/collections/:probNo/solutions/:solNo/images/',
