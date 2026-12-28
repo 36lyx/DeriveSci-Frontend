@@ -18,6 +18,7 @@ export const createComment = (payload: {
   postIdent: string
   content: string
   replyToId?: number | null
+  draftSessionId?: string
 }): Promise<CommentCreateResponse> => {
   return request.post('/comments/', payload)
 }

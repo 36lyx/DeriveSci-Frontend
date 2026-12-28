@@ -1,67 +1,93 @@
 import request from '@/api/index'
 import type { ApiResponse, User } from '../types'
 
-export interface ImageItem {
+export interface ImageAssetItem {
+  id: string
+  url: string
+  originalName: string
   name: string
   size: number
   mimeType: string | null
-  url: string
+  ownerType: string | null
+  ownerId: string | null
+  createdAt?: string
   uploader: User | null
 }
 
-export type ImageListResponse = ApiResponse<{ images: ImageItem[] }>
-export type ImageUploadResponse = ApiResponse<{ images: ImageItem[] }>
-export type ImageReplaceResponse = ApiResponse<{ image: ImageItem }>
+export type ImageListResponse = ApiResponse<{ images: ImageAssetItem[] }>
+export type ImageUploadResponse = ApiResponse<{ images: ImageAssetItem[] }>
+export type ImageReplaceResponse = ApiResponse<{ image: ImageAssetItem }>
+export type DraftSessionResponse = ApiResponse<{
+  draftSessionId: string
+  purpose: string | null
+  intendedOwnerType: string | null
+  intendedOwnerId: string | null
+  createdAt: string
+  expiresAt: string
+}>
 
-function imagesPath(postType: number, postIdent: string, name?: string) {
-  const base = `/images/${postType}/${encodeURIComponent(postIdent)}`
-  if (!name) return `${base}/`
-  return `${base}/${encodeURIComponent(name)}`
+export type ImageOwnerType = 'problem' | 'solution' | 'article' | 'comment'
+
+export interface CreateDraftPayload {
+  purpose?: string
+  intendedOwnerType?: ImageOwnerType
+  intendedOwnerId?: string
 }
 
-export const fetchPostImages = (
-  postType: number,
-  postIdent: string,
-): Promise<ImageListResponse> => {
-  return request.get(imagesPath(postType, postIdent))
+export const createImageDraft = (
+  payload: CreateDraftPayload = {},
+): Promise<DraftSessionResponse> => {
+  return request.post('/images/drafts', payload)
 }
 
-export const uploadPostImages = (
-  postType: number,
-  postIdent: string,
+export const abandonImageDraft = (sessionId: string): Promise<ApiResponse> => {
+  return request.delete(`/images/drafts/${encodeURIComponent(sessionId)}`)
+}
+
+export const uploadDraftImages = (
+  sessionId: string,
   files: File[],
 ): Promise<ImageUploadResponse> => {
   const formData = new FormData()
   for (const file of files) {
     formData.append('images', file)
   }
-  return request.post(imagesPath(postType, postIdent), formData, {
+  return request.post(`/images/drafts/${encodeURIComponent(sessionId)}/files`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
 }
 
-export const reuploadPostImage = (
-  postType: number,
-  postIdent: string,
-  name: string,
+export const commitImageDraft = (
+  sessionId: string,
+  payload: { ownerType: ImageOwnerType; ownerId: string; markdown?: string },
+): Promise<ImageListResponse> => {
+  return request.post(`/images/drafts/${encodeURIComponent(sessionId)}/commit`, payload)
+}
+
+export const fetchOwnerImages = (
+  ownerType: ImageOwnerType,
+  ownerId: string,
+): Promise<ImageListResponse> => {
+  return request.get('/images/', {
+    params: { ownerType, ownerId },
+  })
+}
+
+export const reuploadImageAsset = (
+  imageId: string,
   file: File,
 ): Promise<ImageReplaceResponse> => {
   const formData = new FormData()
   formData.append('image', file)
-  return request.put(imagesPath(postType, postIdent, name), formData, {
+  return request.put(`/images/${encodeURIComponent(imageId)}`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
 }
 
-export const deletePostImage = (
-  postType: number,
-  postIdent: string,
-  name: string,
-): Promise<ApiResponse> => {
-  return request.delete(imagesPath(postType, postIdent, name))
+export const deleteImageAsset = (imageId: string): Promise<ApiResponse> => {
+  return request.delete(`/images/${encodeURIComponent(imageId)}`)
 }
 
-/** Public URL for embedding / previewing an image file. */
-export function postImageUrl(postType: number, postIdent: string, name: string) {
-  return `/api${imagesPath(postType, postIdent, name)}`
+export function imageAssetUrl(imageId: string) {
+  return `/api/images/${encodeURIComponent(imageId)}`
 }

@@ -55,13 +55,14 @@
         </n-flex>
 
         <div v-if="replyingTo === comment.cmtId" class="comment-item__reply-form">
-          <n-input
-            :value="replyDraft"
-            type="textarea"
-            :autosize="{ minRows: 2, maxRows: 6 }"
-            placeholder="发表评论"
+          <MarkdownEditor
+            :model-value="replyDraft"
+            height="180px"
+            :draft-session-id="replyDraftSessionId"
+            :ensure-draft-session="ensureReplyDraft"
             :disabled="replyPosting"
-            @update:value="$emit('update:replyDraft', $event)"
+            placeholder="以 Markdown 回复，可插入图片"
+            @update:model-value="$emit('update:replyDraft', $event)"
           />
           <n-flex justify="end" :size="8" class="comment-item__reply-actions">
             <n-button quaternary :disabled="replyPosting" @click="$emit('cancel-reply')">
@@ -84,10 +85,11 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { NAvatar, NButton, NFlex, NIcon, NInput, NText, NTooltip } from 'naive-ui'
+import { NAvatar, NButton, NFlex, NIcon, NText, NTooltip } from 'naive-ui'
 import { ChatbubbleEllipsesOutline, TrashOutline } from '@vicons/ionicons5'
 
 import MarkdownBody from '@/components/common/MarkdownBody.vue'
+import MarkdownEditor from '@/components/common/MarkdownEditor.vue'
 import type { CommentItem } from '@/api/types'
 import { formatAbsoluteTime, formatRelativeTime } from '@/utils/datetime'
 
@@ -100,6 +102,8 @@ const props = withDefaults(
     replyingTo?: number | null
     replyDraft?: string
     replyPosting?: boolean
+    replyDraftSessionId?: string
+    ensureReplyDraft?: () => Promise<string>
   }>(),
   {
     parentId: null,
@@ -108,6 +112,8 @@ const props = withDefaults(
     replyingTo: null,
     replyDraft: '',
     replyPosting: false,
+    replyDraftSessionId: '',
+    ensureReplyDraft: undefined,
   },
 )
 

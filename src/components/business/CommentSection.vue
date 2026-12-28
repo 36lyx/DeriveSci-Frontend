@@ -2,12 +2,12 @@
   <div class="comment-section">
     <n-card size="small" class="comment-section__composer">
       <n-form v-if="authStore.isLoggedIn" :show-feedback="false" @submit.prevent="submitTop">
-        <n-input
-          v-model:value="topContent"
-          type="textarea"
-          :autosize="{ minRows: 3, maxRows: 8 }"
-          placeholder="发表见解"
-          :disabled="posting"
+        <MarkdownEditor
+          v-model="topContent"
+          height="220px"
+          :draft-session-id="topDraftSessionId"
+          :ensure-draft-session="ensureTopDraft"
+          placeholder="以 Markdown 发表见解，可插入图片"
         />
         <div class="comment-section__actions">
           <n-button type="primary" attr-type="submit" :loading="posting" :disabled="!topContent.trim()">
@@ -33,6 +33,8 @@
               :replying-to="replyingToId"
               :reply-draft="replyDraft"
               :reply-posting="replyPosting"
+              :reply-draft-session-id="replyDraftSessionId"
+              :ensure-reply-draft="ensureReplyDraft"
               toplevel
               @reply="openReply"
               @delete="handleDelete"
@@ -51,6 +53,8 @@
                 :replying-to="replyingToId"
                 :reply-draft="replyDraft"
                 :reply-posting="replyPosting"
+                :reply-draft-session-id="replyDraftSessionId"
+                :ensure-reply-draft="ensureReplyDraft"
                 @reply="openReply"
                 @delete="handleDelete"
                 @update:reply-draft="replyDraft = $event"
@@ -68,17 +72,20 @@
 
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { NButton, NCard, NEmpty, NForm, NInput, NSpin, useDialog, useMessage } from 'naive-ui'
+import { NButton, NCard, NEmpty, NForm, NSpin, useDialog, useMessage } from 'naive-ui'
 
 import CommentItemView from '@/components/business/CommentItem.vue'
+import MarkdownEditor from '@/components/common/MarkdownEditor.vue'
 import { createComment, deleteComment, fetchComments } from '@/api/modules/comments'
 import type { CommentItem } from '@/api/types'
 import { useAuthStore } from '@/stores/modules/auth'
+import { useImageDraft } from '@/composables/useImageDraft'
 
 const props = withDefaults(
   defineProps<{
     postType: number
     postIdent: string
+    /** Legacy relative-path base for old comments that still use filenames. */
     imageBasePath?: string
   }>(),
   {
@@ -98,6 +105,20 @@ const topContent = ref('')
 const replyingToId = ref<number | null>(null)
 const replyDraft = ref('')
 
+const {
+  draftSessionId: topDraftSessionId,
+  ensureDraft: ensureTopDraft,
+  abandon: abandonTopDraft,
+  clearLocal: clearTopDraft,
+} = useImageDraft({ purpose: 'comment' })
+
+const {
+  draftSessionId: replyDraftSessionId,
+  ensureDraft: ensureReplyDraft,
+  abandon: abandonReplyDraft,
+  clearLocal: clearReplyDraft,
+} = useImageDraft({ purpose: 'comment' })
+
 async function loadComments() {
   if (props.postIdent === '' || props.postIdent == null) return
   loading.value = true
@@ -112,20 +133,24 @@ async function loadComments() {
   }
 }
 
-function openReply(cmtId: number) {
+async function openReply(cmtId: number) {
   if (!authStore.isLoggedIn) {
     message.warning('请先登录后再回复')
     return
   }
   if (replyingToId.value === cmtId) {
-    closeReply()
+    await closeReply()
     return
   }
+  await abandonReplyDraft()
+  clearReplyDraft()
   replyingToId.value = cmtId
   replyDraft.value = ''
 }
 
-function closeReply() {
+async function closeReply() {
+  await abandonReplyDraft()
+  clearReplyDraft()
   replyingToId.value = null
   replyDraft.value = ''
 }
@@ -139,7 +164,9 @@ async function submitTop() {
       postType: props.postType,
       postIdent: props.postIdent,
       content,
+      ...(topDraftSessionId.value ? { draftSessionId: topDraftSessionId.value } : {}),
     })
+    clearTopDraft()
     comments.value = [{ ...res.data.comment, replies: [] }, ...comments.value]
     topContent.value = ''
     message.success('发表成功')
@@ -161,7 +188,9 @@ async function submitReply(replyToId: number) {
       postIdent: props.postIdent,
       content,
       replyToId,
+      ...(replyDraftSessionId.value ? { draftSessionId: replyDraftSessionId.value } : {}),
     })
+    clearReplyDraft()
     const parent = comments.value.find(
       (item) =>
         item.cmtId === replyToId || item.replies?.some((reply) => reply.cmtId === replyToId),
@@ -171,7 +200,8 @@ async function submitReply(replyToId: number) {
     } else {
       await loadComments()
     }
-    closeReply()
+    replyingToId.value = null
+    replyDraft.value = ''
     message.success('回复成功')
   } catch (error: unknown) {
     const err = error as { msg?: string }
@@ -196,7 +226,7 @@ function handleDelete(cmtId: number) {
             ...item,
             replies: (item.replies || []).filter((reply) => reply.cmtId !== cmtId),
           }))
-        if (replyingToId.value === cmtId) closeReply()
+        if (replyingToId.value === cmtId) void closeReply()
         message.success('已删除')
       } catch (error: unknown) {
         const err = error as { msg?: string }

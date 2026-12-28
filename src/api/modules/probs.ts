@@ -22,6 +22,8 @@ export interface ProbCreatePayload {
   /** Full answer schemas; omit or pass [] for no answer. */
   answer?: AnswerSchema[]
   isOfficial?: boolean
+  /** Bind images uploaded in this draft session. */
+  draftSessionId?: string
 }
 
 export interface ProbEditPayload {
@@ -31,6 +33,8 @@ export interface ProbEditPayload {
   tags?: string[]
   /** Full answer schemas; if present, replaces stored answer. */
   answer?: AnswerSchema[]
+  /** Bind images uploaded in this draft session. */
+  draftSessionId?: string
 }
 
 export const fetchProbCollections = (): Promise<ProbCollectionsResponse> => {
@@ -81,11 +85,15 @@ export const setProbOfficial = (
 export interface SolCreatePayload {
   title: string
   content: string
+  /** Bind images uploaded in this draft session. */
+  draftSessionId?: string
 }
 
 export interface SolEditPayload {
   title?: string
   content?: string
+  /** Bind images uploaded in this draft session. */
+  draftSessionId?: string
 }
 
 export const createSol = (

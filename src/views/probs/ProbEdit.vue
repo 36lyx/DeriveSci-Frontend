@@ -43,8 +43,9 @@
             <n-form-item label="题目内容" path="statement" :show-feedback="false">
               <MarkdownEditor
                 v-model="form.statement"
-                :image-post-type="0"
-                :image-post-ident="form.probNo"
+                :draft-session-id="draftSessionId"
+                :ensure-draft-session="ensureDraft"
+                :image-base-path="legacyImageBasePath"
                 placeholder="以 Markdown 格式输入题面"
               />
             </n-form-item>
@@ -96,6 +97,7 @@ import AnswerEditor from '@/components/forms/AnswerEditor.vue'
 import { createProb, fetchProbDetail, updateProb } from '@/api/modules/probs'
 import type { AnswerSchema } from '@/api/types'
 import { useAuthStore } from '@/stores/modules/auth'
+import { useImageDraft } from '@/composables/useImageDraft'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useResponsive } from '@/composables/useResponsive'
 
@@ -105,6 +107,11 @@ const message = useMessage()
 const authStore = useAuthStore()
 const { setPageTitle, clearPageTitle } = usePageTitle()
 const { mobile } = useResponsive()
+const { draftSessionId, ensureDraft, abandon, clearLocal } = useImageDraft(() =>
+  isEdit.value && form.probNo
+    ? { purpose: 'problem', intendedOwnerType: 'problem', intendedOwnerId: form.probNo }
+    : { purpose: 'problem' },
+)
 
 const formRef = ref<FormInst | null>(null)
 const answerEditorRef = ref<InstanceType<typeof AnswerEditor> | null>(null)
@@ -126,6 +133,13 @@ const routeProbNo = computed(() => String(route.params.probNo || ''))
 
 const pageHeading = computed(() => (isEdit.value ? '编辑题目' : '上传题目'))
 
+/** Legacy relative-name preview while editing existing statements. */
+const legacyImageBasePath = computed(() => {
+  const no = (form.probNo || routeProbNo.value).trim()
+  if (!isEdit.value || !no) return ''
+  return `/api/images/0/${encodeURIComponent(no)}/`
+})
+
 const rules: FormRules = {
   probNo: [{ required: true, message: '请填写题目编号', trigger: ['blur', 'input'] }],
   title: [{ required: true, message: '请填写题目标题', trigger: ['blur', 'input'] }],
@@ -145,7 +159,8 @@ function goProblem() {
   router.push({ name: 'Problem', params: { probNo: no } })
 }
 
-function handleCancel() {
+async function handleCancel() {
+  await abandon()
   if (isEdit.value) goProblem()
   else goCollections()
 }
@@ -207,7 +222,9 @@ async function handleSubmit() {
         statement: form.statement,
         tags: form.tags,
         answer: form.answer,
+        ...(draftSessionId.value ? { draftSessionId: draftSessionId.value } : {}),
       })
+      clearLocal()
       message.success('题目已保存')
       router.push({ name: 'Problem', params: { probNo: form.probNo } })
       return
@@ -219,8 +236,10 @@ async function handleSubmit() {
       statement: form.statement,
       tags: form.tags,
       answer: form.answer,
+      ...(draftSessionId.value ? { draftSessionId: draftSessionId.value } : {}),
       ...(authStore.isAdmin ? { isOfficial: form.isOfficial } : {}),
     })
+    clearLocal()
     message.success('题目已上传')
     router.push({ name: 'Problem', params: { probNo: res.data.probNo } })
   } catch (err: unknown) {

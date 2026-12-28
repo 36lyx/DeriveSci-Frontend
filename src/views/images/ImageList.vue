@@ -25,7 +25,7 @@
               :single-line="false"
               size="small"
               :scroll-x="720"
-              :row-key="(row: ImageItem) => row.name"
+              :row-key="(row: ImageAssetItem) => row.id"
             />
             <n-empty v-else class="images-page__empty" description="暂无图片" />
           </template>
@@ -35,7 +35,7 @@
       <n-modal
         v-model:show="previewVisible"
         preset="card"
-        :title="previewImage?.name || '预览'"
+        :title="previewImage?.originalName || previewImage?.name || '预览'"
         style="width: min(720px, 92vw)"
       >
         <div v-if="previewImage" class="images-page__preview">
@@ -43,7 +43,7 @@
             class="images-page__preview-img"
             :class="{ 'images-page__preview-img--invert': isDark }"
             :src="previewSrc"
-            :alt="previewImage.name"
+            :alt="previewImage.originalName || previewImage.name"
           />
         </div>
       </n-modal>
@@ -82,11 +82,11 @@ import { CloudUploadOutline, EyeOutline, TrashOutline } from '@vicons/ionicons5'
 
 import MainLayout from '@/layouts/MainLayout.vue'
 import {
-  deletePostImage,
-  fetchPostImages,
-  postImageUrl,
-  reuploadPostImage,
-  type ImageItem,
+  deleteImageAsset,
+  fetchOwnerImages,
+  reuploadImageAsset,
+  type ImageAssetItem,
+  type ImageOwnerType,
 } from '@/api/modules/images'
 import { useTheme } from '@/composables/useTheme'
 import { formatFileSize } from '@/utils/filesize'
@@ -99,11 +99,11 @@ const { isDark } = useTheme()
 
 const loading = ref(false)
 const error = ref('')
-const images = ref<ImageItem[]>([])
+const images = ref<ImageAssetItem[]>([])
 const previewVisible = ref(false)
-const previewImage = ref<ImageItem | null>(null)
+const previewImage = ref<ImageAssetItem | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
-const reuploadTarget = ref<ImageItem | null>(null)
+const reuploadTarget = ref<ImageAssetItem | null>(null)
 const bustTokens = ref<Record<string, number>>({})
 
 const postType = computed(() => {
@@ -112,7 +112,14 @@ const postType = computed(() => {
   return Number(route.params.postType || 0)
 })
 
-const postIdent = computed(() => {
+const ownerType = computed<ImageOwnerType | null>(() => {
+  if (postType.value === 0) return 'problem'
+  if (postType.value === 1) return 'solution'
+  if (postType.value === 3) return 'article'
+  return null
+})
+
+const ownerId = computed(() => {
   if (postType.value === 1) {
     return `${route.params.probNo},${route.params.solNo}`
   }
@@ -122,19 +129,17 @@ const postIdent = computed(() => {
 
 const previewSrc = computed(() => {
   if (!previewImage.value) return ''
-  const name = previewImage.value.name
-  const base = postImageUrl(postType.value, postIdent.value, name)
-  const bust = bustTokens.value[name]
-  return bust ? `${base}?t=${bust}` : base
+  const bust = bustTokens.value[previewImage.value.id]
+  return bust ? `${previewImage.value.url}?t=${bust}` : previewImage.value.url
 })
 
-const columns = computed<DataTableColumns<ImageItem>>(() => [
+const columns = computed<DataTableColumns<ImageAssetItem>>(() => [
   {
     title: '文件名',
-    key: 'name',
+    key: 'originalName',
     minWidth: 180,
     render(row) {
-      return h('span', { class: 'images-page__filename' }, row.name)
+      return h('span', { class: 'images-page__filename' }, row.originalName || row.name)
     },
   },
   {
@@ -253,7 +258,7 @@ function goBack() {
 }
 
 async function loadImages() {
-  if (!postIdent.value) {
+  if (!ownerId.value || !ownerType.value) {
     error.value = '帖子标识无效'
     images.value = []
     return
@@ -262,10 +267,10 @@ async function loadImages() {
   loading.value = true
   error.value = ''
   try {
-    const res = await fetchPostImages(postType.value, postIdent.value)
+    const res = await fetchOwnerImages(ownerType.value, ownerId.value)
     images.value = res.data.images
   } catch (err: unknown) {
-    const e = err as { msg?: string; code?: string }
+    const e = err as { msg?: string }
     error.value = e.msg || '加载图片列表失败'
     images.value = []
   } finally {
@@ -273,12 +278,12 @@ async function loadImages() {
   }
 }
 
-function openPreview(row: ImageItem) {
+function openPreview(row: ImageAssetItem) {
   previewImage.value = row
   previewVisible.value = true
 }
 
-function startReupload(row: ImageItem) {
+function startReupload(row: ImageAssetItem) {
   reuploadTarget.value = row
   if (fileInput.value) {
     fileInput.value.value = ''
@@ -294,12 +299,12 @@ async function onReuploadFile(event: Event) {
   if (!file || !target) return
 
   try {
-    const res = await reuploadPostImage(postType.value, postIdent.value, target.name, file)
-    const index = images.value.findIndex((item) => item.name === target.name)
+    const res = await reuploadImageAsset(target.id, file)
+    const index = images.value.findIndex((item) => item.id === target.id)
     if (index >= 0) images.value[index] = res.data.image
     bustTokens.value = {
       ...bustTokens.value,
-      [target.name]: Date.now(),
+      [target.id]: Date.now(),
     }
     message.success('重新上传成功')
   } catch (err: unknown) {
@@ -308,17 +313,17 @@ async function onReuploadFile(event: Event) {
   }
 }
 
-function confirmDelete(row: ImageItem) {
+function confirmDelete(row: ImageAssetItem) {
   dialog.warning({
     title: '删除图片',
-    content: `确定删除「${row.name}」吗？题面中对该文件的引用将失效。`,
+    content: `确定删除「${row.originalName || row.name}」吗？正文中对该图片的引用将失效。`,
     positiveText: '删除',
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await deletePostImage(postType.value, postIdent.value, row.name)
-        images.value = images.value.filter((item) => item.name !== row.name)
-        if (previewImage.value?.name === row.name) {
+        await deleteImageAsset(row.id)
+        images.value = images.value.filter((item) => item.id !== row.id)
+        if (previewImage.value?.id === row.id) {
           previewVisible.value = false
           previewImage.value = null
         }
@@ -333,7 +338,7 @@ function confirmDelete(row: ImageItem) {
 }
 
 watch(
-  () => [postType.value, postIdent.value] as const,
+  () => [postType.value, ownerId.value] as const,
   () => {
     void loadImages()
   },

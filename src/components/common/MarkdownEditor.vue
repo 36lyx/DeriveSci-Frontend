@@ -24,26 +24,31 @@ import 'md-editor-v3/lib/style.css'
 import { useMessage } from 'naive-ui'
 
 import EditorMarkdownPreview from '@/components/common/EditorMarkdownPreview.vue'
-import { uploadPostImages } from '@/api/modules/images'
+import { uploadDraftImages } from '@/api/modules/images'
 import { useTheme } from '@/composables/useTheme'
 
 const props = withDefaults(
   defineProps<{
-    imagePostType?: number
-    imagePostIdent?: string
-    /** Shown when uploading images without imagePostIdent. */
-    imageIdentRequiredMessage?: string
+    /** Active draft session for uploads. Parent should create via useImageDraft. */
+    draftSessionId?: string
+    /** Called when upload needs a draft and none is set; should return a new session id. */
+    ensureDraftSession?: () => Promise<string>
     placeholder?: string
     disabled?: boolean
     height?: string
+    /**
+     * Legacy relative-path base for previewing old content.
+     * New uploads insert absolute `/api/images/<uuid>` URLs.
+     */
+    imageBasePath?: string
   }>(),
   {
-    imagePostType: 0,
-    imagePostIdent: '',
-    imageIdentRequiredMessage: '请先填写题目编号，再上传图片',
+    draftSessionId: '',
+    ensureDraftSession: undefined,
     placeholder: '以 Markdown 格式输入内容',
     disabled: false,
     height: '420px',
+    imageBasePath: '',
   },
 )
 
@@ -51,14 +56,10 @@ const content = defineModel<string>({ default: '' })
 const { isDark } = useTheme()
 const message = useMessage()
 
-const imageBasePath = computed(() => {
-  const ident = props.imagePostIdent.trim()
-  if (!ident) return ''
-  return `/api/images/${props.imagePostType}/${encodeURIComponent(ident)}/`
-})
+const resolvedBasePath = computed(() => props.imageBasePath.trim())
 
 provide('markdownEditorSource', content)
-provide('markdownEditorImageBasePath', imageBasePath)
+provide('markdownEditorImageBasePath', resolvedBasePath)
 
 const toolbars: ToolbarNames[] = [
   'bold',
@@ -90,23 +91,43 @@ const toolbars: ToolbarNames[] = [
   'catalog',
 ]
 
+async function resolveSessionId(): Promise<string> {
+  const existing = props.draftSessionId.trim()
+  if (existing) return existing
+  if (props.ensureDraftSession) {
+    return (await props.ensureDraftSession()).trim()
+  }
+  return ''
+}
+
 async function handleUploadImg(files: File[], callback: UploadImgCallBack) {
-  const ident = props.imagePostIdent.trim()
-  if (!ident) {
-    message.warning(props.imageIdentRequiredMessage)
+  let sessionId = ''
+  try {
+    sessionId = await resolveSessionId()
+  } catch (error: unknown) {
+    const err = error as { msg?: string }
+    message.error(err.msg || '无法创建图片上传会话')
+    callback([])
+    return
+  }
+
+  if (!sessionId) {
+    message.warning('图片上传会话未就绪，请稍后重试')
     callback([])
     return
   }
 
   try {
-    const res = await uploadPostImages(props.imagePostType, ident, files)
-    callback(res.data.images.map((image) => image.name))
+    const res = await uploadDraftImages(sessionId, files)
+    // Absolute URLs — display no longer depends on ProbNo / postIdent.
+    callback(res.data.images.map((image) => image.url))
   } catch (error: unknown) {
     const err = error as { msg?: string }
     message.error(err.msg || '图片上传失败')
     callback([])
   }
 }
+
 </script>
 
 <style scoped>

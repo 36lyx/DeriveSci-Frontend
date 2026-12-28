@@ -29,9 +29,9 @@
             <n-form-item label="题解内容" path="content" :show-feedback="false">
               <MarkdownEditor
                 v-model="form.content"
-                :image-post-type="1"
-                :image-post-ident="imagePostIdent"
-                :image-ident-required-message="imageIdentRequiredMessage"
+                :draft-session-id="draftSessionId"
+                :ensure-draft-session="ensureDraft"
+                :image-base-path="legacyImageBasePath"
                 placeholder="以 Markdown 格式输入题解"
               />
             </n-form-item>
@@ -68,6 +68,7 @@ import MainLayout from '@/layouts/MainLayout.vue'
 import MarkdownEditor from '@/components/common/MarkdownEditor.vue'
 import { createSol, fetchProbDetail, fetchSolDetail, updateSol } from '@/api/modules/probs'
 import { useAuthStore } from '@/stores/modules/auth'
+import { useImageDraft } from '@/composables/useImageDraft'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useResponsive } from '@/composables/useResponsive'
 
@@ -94,18 +95,26 @@ const routeSolNo = computed(() => String(route.params.solNo || ''))
 
 const pageHeading = computed(() => (isEdit.value ? '编辑题解' : '上传题解'))
 
-const imagePostIdent = computed(() => {
-  if (!isEdit.value) return ''
+const solutionOwnerId = computed(() => {
   const probNo = routeProbNo.value.trim()
   const solNo = routeSolNo.value.trim()
   if (!probNo || solNo === '') return ''
   return `${probNo},${solNo}`
 })
 
-const imageIdentRequiredMessage = computed(() =>
-  isEdit.value
-    ? '题解标识无效，无法上传图片'
-    : '题解编号在上传后生成，请先保存题解，再在编辑页上传图片',
+const legacyImageBasePath = computed(() => {
+  if (!isEdit.value || !solutionOwnerId.value) return ''
+  return `/api/images/1/${encodeURIComponent(solutionOwnerId.value)}/`
+})
+
+const { draftSessionId, ensureDraft, abandon, clearLocal } = useImageDraft(() =>
+  isEdit.value && solutionOwnerId.value
+    ? {
+        purpose: 'solution',
+        intendedOwnerType: 'solution',
+        intendedOwnerId: solutionOwnerId.value,
+      }
+    : { purpose: 'solution' },
 )
 
 const rules: FormRules = {
@@ -132,7 +141,8 @@ function goSolution() {
   router.push({ name: 'Solution', params: { probNo, solNo } })
 }
 
-function handleCancel() {
+async function handleCancel() {
+  await abandon()
   if (isEdit.value) goSolution()
   else goProblem()
 }
@@ -205,7 +215,9 @@ async function handleSubmit() {
       const res = await updateSol(routeProbNo.value, routeSolNo.value, {
         title: form.title.trim(),
         content: form.content,
+        ...(draftSessionId.value ? { draftSessionId: draftSessionId.value } : {}),
       })
+      clearLocal()
       message.success('题解已保存')
       router.push({
         name: 'Solution',
@@ -217,7 +229,9 @@ async function handleSubmit() {
     const res = await createSol(routeProbNo.value, {
       title: form.title.trim(),
       content: form.content,
+      ...(draftSessionId.value ? { draftSessionId: draftSessionId.value } : {}),
     })
+    clearLocal()
     message.success('题解已上传')
     router.push({
       name: 'Solution',
