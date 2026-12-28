@@ -123,6 +123,17 @@ export const updateSol = (
   )
 }
 
+export const deleteSol = (
+  probNo: string,
+  solNo: number | string,
+  confirmTitle: string,
+): Promise<ApiResponse> => {
+  return request.delete(
+    `/probs/collections/${encodeURIComponent(probNo)}/solutions/${encodeURIComponent(String(solNo))}`,
+    { data: { title: confirmTitle } },
+  )
+}
+
 export type ProbSubmitResponse = ApiResponse<ProbSubmitResult>
 
 export const submitProbAnswer = (

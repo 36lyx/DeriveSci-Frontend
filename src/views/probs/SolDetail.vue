@@ -87,7 +87,14 @@
                   </template>
                   编辑题解
                 </n-button>
-                <n-button v-if="canManage" block secondary type="error" @click="noopLink">
+                <n-button
+                  v-if="canManage"
+                  block
+                  secondary
+                  type="error"
+                  :loading="deleting"
+                  @click="handleDelete"
+                >
                   <template #icon>
                     <n-icon :component="TrashOutline" />
                   </template>
@@ -109,9 +116,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NAvatar, NButton, NCard, NFlex, NIcon, NResult, NSpin, NText } from 'naive-ui'
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NFlex,
+  NIcon,
+  NInput,
+  NResult,
+  NSpin,
+  NText,
+  useDialog,
+  useMessage,
+} from 'naive-ui'
 import { ArrowBackOutline, CreateOutline, ImageOutline, TrashOutline } from '@vicons/ionicons5'
 
 import MainLayout from '@/layouts/MainLayout.vue'
@@ -119,17 +138,20 @@ import CommentSection from '@/components/business/CommentSection.vue'
 import MarkdownBody from '@/components/common/MarkdownBody.vue'
 import ProbSummaryCard from '@/components/common/ProbSummaryCard.vue'
 import SolSummaryCard from '@/components/common/SolSummaryCard.vue'
-import { fetchSolDetail } from '@/api/modules/probs'
+import { deleteSol, fetchSolDetail } from '@/api/modules/probs'
 import type { SolDetail, SolListItem } from '@/api/types'
 import { useAuthStore } from '@/stores/modules/auth'
 import { usePageTitle } from '@/composables/usePageTitle'
 
 const route = useRoute()
 const router = useRouter()
+const dialog = useDialog()
+const message = useMessage()
 const authStore = useAuthStore()
 const { setPageTitle, clearPageTitle } = usePageTitle()
 
 const loading = ref(false)
+const deleting = ref(false)
 const error = ref('')
 const sol = ref<SolDetail | null>(null)
 
@@ -163,6 +185,64 @@ function goEdit() {
   router.push({
     name: 'SolutionEdit',
     params: { probNo: sol.value.probNo, solNo: String(sol.value.solNo) },
+  })
+}
+
+function handleDelete() {
+  if (!sol.value) return
+  const currentProbNo = sol.value.probNo
+  const currentSolNo = sol.value.solNo
+  const currentTitle = sol.value.title
+  const confirmTitle = ref('')
+  const d = dialog.error({
+    title: '确认删除题解吗？',
+    content: () =>
+      h('div', { style: 'display: flex; flex-direction: column; gap: 12px;' }, [
+        h(
+          'p',
+          null,
+          `删除后题解「${currentTitle}」及其评论、图片将无法恢复。请输入题解标题以确认。`,
+        ),
+        h(NInput, {
+          placeholder: `请输入 ${currentTitle}`,
+          defaultValue: '',
+          inputProps: {
+            autocomplete: 'off',
+            spellcheck: 'false',
+          },
+          onUpdateValue: (value: string) => {
+            confirmTitle.value = value
+          },
+        }),
+      ]),
+    positiveText: '确认删除',
+    negativeText: '取消',
+    closable: false,
+    maskClosable: false,
+    onPositiveClick: async () => {
+      if (confirmTitle.value.trim() !== currentTitle) {
+        message.warning('题解标题不一致')
+        return false
+      }
+      d.loading = true
+      deleting.value = true
+      try {
+        await deleteSol(currentProbNo, currentSolNo, confirmTitle.value.trim())
+        message.success('题解已删除')
+        router.push({ name: 'Problem', params: { probNo: currentProbNo } })
+        return true
+      } catch (error: unknown) {
+        const err = error as { msg?: string }
+        message.error(`删除失败：${err.msg || '未知错误'}`)
+        return false
+      } finally {
+        d.loading = false
+        deleting.value = false
+      }
+    },
+    onNegativeClick: () => {
+      message.info('已取消删除')
+    },
   })
 }
 

@@ -386,6 +386,20 @@
 - `EDIT_FAILED`：标题或内容为空字符串；
 - `data`：题解详情。
 
+#### `DELETE /api/probs/collections/<probno>/solutions/<solno>`
+
+调用时必须携带登录态。仅作者或管理员可删除。
+
+请求体：
+
+- `title`：须与该题解标题完全一致，用于二次确认。
+
+返回值：
+
+- `PAGE_NOT_FOUND`：题解不存在；
+- `NO_ACCESS`：无权删除；
+- `INVALID_INPUT`：未提供标题或标题不一致。
+
 ### 图片
 
 图片以独立资产（UUID）存储：二进制在磁盘，库中仅元数据。编辑器通过 draft session 上传，正文提交时带 `draftSessionId` 绑定。Markdown 使用 `/api/images/<uuid>`。
