@@ -26,7 +26,14 @@ export type DraftSessionResponse = ApiResponse<{
   expiresAt: string
 }>
 
-export type ImageOwnerType = 'problem' | 'solution' | 'article' | 'comment' | 'user'
+export type ImageOwnerType =
+  | 'problem'
+  | 'solution'
+  | 'article'
+  | 'comment'
+  | 'message'
+  | 'user'
+  | 'avatar'
 
 export interface CreateDraftPayload {
   purpose?: string

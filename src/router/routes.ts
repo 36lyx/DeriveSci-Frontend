@@ -32,6 +32,18 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: '编辑资料', requiresAuth: true },
   },
   {
+    path: '/messages',
+    name: 'Chat',
+    component: () => import('@/views/messages/MessageList.vue'),
+    meta: { title: '私信', requiresAuth: true },
+  },
+  {
+    path: '/messages/:uid',
+    name: 'ChatThread',
+    component: () => import('@/views/messages/MessageThread.vue'),
+    meta: { title: '私信', requiresAuth: true },
+  },
+  {
     path: '/probs/collections/',
     name: 'Collection',
     component: () => import('@/views/probs/ProbCollections.vue'),

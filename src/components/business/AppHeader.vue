@@ -34,9 +34,11 @@
           class="header__menu"
           mode="horizontal"
         />
-        <n-button v-if="mobile" quaternary circle @click="showMenu = true">
-          <n-icon :size="18"><MenuOutline /></n-icon>
-        </n-button>
+        <n-badge v-if="mobile" :show="authStore.isLoggedIn && hasUnread" dot type="error">
+          <n-button quaternary circle @click="showMenu = true">
+            <n-icon :size="18"><MenuOutline /></n-icon>
+          </n-button>
+        </n-badge>
         <n-dropdown
           v-if="authStore.isLoggedIn"
           trigger="hover"
@@ -65,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { h, ref } from 'vue'
+import { computed, h, ref } from 'vue'
 import type { Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -80,6 +82,7 @@ import {
   NButton,
   NText,
   NInput,
+  NBadge,
   useDialog,
   useMessage,
 } from 'naive-ui'
@@ -90,12 +93,14 @@ import {
   ChatbubbleEllipsesOutline,
   CloudUploadOutline,
   LogOutOutline,
+  PersonOutline,
   PersonRemoveOutline,
 } from '@vicons/ionicons5'
 
 import { useAuthStore } from '@/stores/modules/auth'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useResponsive } from '@/composables/useResponsive'
+import { useUnreadMessages } from '@/composables/useUnreadMessages'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -104,6 +109,7 @@ const dialog = useDialog()
 const message = useMessage()
 const { mobile } = useResponsive()
 const { pageTitle, pageTitleMono, pageTitleText } = usePageTitle()
+const { hasUnread } = useUnreadMessages()
 
 function goHome() {
   router.push({ name: 'Dashboard' })
@@ -117,20 +123,43 @@ const renderIcon = (icon: Component) => {
   return () => h(NIcon, null, { default: () => h(icon) })
 }
 
-const menuOptions: MenuOption[] = [
+function renderChatLabel() {
+  return () =>
+    h(
+      'span',
+      { class: 'header__chat-label' },
+      [
+        '私信',
+        hasUnread.value
+          ? h(NBadge, {
+              dot: true,
+              type: 'error',
+              class: 'header__chat-dot',
+            })
+          : null,
+      ],
+    )
+}
+
+const menuOptions = computed<MenuOption[]>(() => [
   {
     label: '题集',
     key: 'Collection',
     icon: renderIcon(LayersOutline),
   },
   {
-    label: '私信',
+    label: authStore.isLoggedIn ? renderChatLabel() : '私信',
     key: 'Chat',
     icon: renderIcon(ChatbubbleEllipsesOutline),
   },
-]
+])
 
 const userMenuOptions: DropdownOption[] = [
+  {
+    label: '个人主页',
+    key: 'home',
+    icon: renderIcon(PersonOutline),
+  },
   {
     label: '上传题目',
     key: 'upload',
@@ -160,6 +189,15 @@ function handleMobileMenu(key: string) {
 }
 
 async function handleUserMenu(key: string | number) {
+  if (key === 'home') {
+    const uid = authStore.userInfo?.uid
+    if (uid != null) {
+      router.push({ name: 'UserHome', params: { uid: String(uid) } })
+    } else {
+      router.push({ name: 'Dashboard' })
+    }
+    return
+  }
   if (key === 'upload') {
     router.push({ name: 'ProblemUpload' })
     return
@@ -293,5 +331,15 @@ function handleUnregister() {
 
 .header__user:hover {
   background-color: var(--n-color-hover, rgba(128, 128, 128, 0.1));
+}
+
+.header__chat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.header__chat-dot {
+  margin-left: 0;
 }
 </style>

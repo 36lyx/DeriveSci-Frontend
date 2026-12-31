@@ -35,6 +35,15 @@
                     上传题目
                   </n-button>
                 </n-flex>
+                <n-flex
+                  v-else-if="authStore.isLoggedIn && home"
+                  class="home__actions"
+                  :size="8"
+                >
+                  <n-button size="small" type="primary" secondary @click="goMessage">
+                    发私信
+                  </n-button>
+                </n-flex>
               </div>
             </div>
           </n-card>
@@ -113,6 +122,11 @@ function goProfileEdit() {
 
 function goUpload() {
   router.push({ name: 'ProblemUpload' })
+}
+
+function goMessage() {
+  if (!home.value) return
+  router.push({ name: 'ChatThread', params: { uid: String(home.value.user.uid) } })
 }
 
 async function load() {

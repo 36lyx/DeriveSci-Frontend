@@ -87,6 +87,29 @@ export interface CommentItem {
   replies?: CommentItem[]
 }
 
+export interface PrivateMessageItem {
+  msgId: number
+  content: string
+  createdAt: string
+  fromMe: boolean
+  sender: User | null
+  receiver: User | null
+  canDelete: boolean
+}
+
+export interface ConversationLastMessage {
+  msgId: number
+  content: string
+  createdAt: string
+  fromMe: boolean
+}
+
+export interface ConversationItem {
+  peer: User
+  lastMessage: ConversationLastMessage
+  unreadCount: number
+}
+
 /** Testpoint status names from the answer checker. */
 export type TestpointStatus =
   | 'CORRECT'
