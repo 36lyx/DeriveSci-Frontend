@@ -9,12 +9,22 @@
       />
       <div class="comment-item__body">
         <div class="comment-item__title">
-          <a class="comment-item__user" href="#" @click.prevent="noopLink">
+          <a
+            class="comment-item__user"
+            :class="{ 'comment-item__user--plain': !comment.user }"
+            href="#"
+            @click.prevent="goUser(comment.user)"
+          >
             {{ comment.user?.userName || '已注销用户' }}
           </a>
           <template v-if="showReplyTarget">
             <span class="comment-item__arrow">▶</span>
-            <a class="comment-item__user" href="#" @click.prevent="noopLink">
+            <a
+              class="comment-item__user"
+              :class="{ 'comment-item__user--plain': !comment.replyToUser }"
+              href="#"
+              @click.prevent="goUser(comment.replyToUser)"
+            >
               {{ comment.replyToUser?.userName || '已注销用户' }}
             </a>
           </template>
@@ -85,12 +95,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { NAvatar, NButton, NFlex, NIcon, NText, NTooltip } from 'naive-ui'
 import { ChatbubbleEllipsesOutline, TrashOutline } from '@vicons/ionicons5'
 
 import MarkdownBody from '@/components/common/MarkdownBody.vue'
 import MarkdownEditor from '@/components/common/MarkdownEditor.vue'
-import type { CommentItem } from '@/api/types'
+import type { CommentItem, User } from '@/api/types'
 import { formatAbsoluteTime, formatRelativeTime } from '@/utils/datetime'
 
 const props = withDefaults(
@@ -125,6 +136,8 @@ defineEmits<{
   'cancel-reply': []
 }>()
 
+const router = useRouter()
+
 const showReplyTarget = computed(() => {
   if (props.toplevel) return false
   // Direct replies to the toplevel comment hide the "▶ user" marker.
@@ -132,8 +145,9 @@ const showReplyTarget = computed(() => {
   return !!props.comment.replyToUser || !!props.comment.replyToId
 })
 
-function noopLink() {
-  // Outbound user profile navigation is intentionally disabled for now.
+function goUser(user: User | null) {
+  if (!user) return
+  router.push({ name: 'UserHome', params: { uid: String(user.uid) } })
 }
 </script>
 
@@ -160,6 +174,12 @@ function noopLink() {
 
 .comment-item__user:hover {
   text-decoration: underline;
+}
+
+.comment-item__user--plain,
+.comment-item__user--plain:hover {
+  cursor: default;
+  text-decoration: none;
 }
 
 .comment-item__arrow {

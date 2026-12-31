@@ -27,6 +27,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { NAvatar, NFlex, NText } from 'naive-ui'
 
 import type { User } from '@/api/types'
@@ -53,10 +54,13 @@ const emit = defineEmits<{
   click: []
 }>()
 
+const router = useRouter()
 const displayName = computed(() => props.user?.userName || props.fallbackName)
 
 function onClick() {
   emit('click')
+  if (!props.user) return
+  router.push({ name: 'UserHome', params: { uid: String(props.user.uid) } })
 }
 </script>
 

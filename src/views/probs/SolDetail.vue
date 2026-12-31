@@ -11,22 +11,7 @@
         <div v-else-if="sol" class="sol-page__grid">
           <div class="sol-page__main">
             <n-card size="small" class="sol-page__card">
-              <n-flex align="center" :size="12" class="sol-page__author">
-                <n-avatar
-                  round
-                  :size="40"
-                  object-fit="cover"
-                  :src="sol.source?.avatar || undefined"
-                />
-                <div>
-                  <n-text depth="3" class="sol-page__label">作者</n-text>
-                  <div>
-                    <a class="sol-page__link" href="#" @click.prevent="noopLink">
-                      {{ sol.source?.userName || '未知用户' }}
-                    </a>
-                  </div>
-                </div>
-              </n-flex>
+              <UserIdentity :user="sol.source" label="作者" />
             </n-card>
 
             <n-card size="small" class="sol-page__card" :title="sol.title">
@@ -59,15 +44,12 @@
                   @click="goSolution(item)"
                 >
                   <div class="sol-page__suggested-title">{{ item.title }}</div>
-                  <n-flex align="center" :size="8" class="sol-page__suggested-meta">
-                    <n-avatar
-                      round
-                      :size="22"
-                      object-fit="cover"
-                      :src="item.source?.avatar || undefined"
-                    />
-                    <n-text depth="3">{{ item.source?.userName || '未知用户' }}</n-text>
-                  </n-flex>
+                  <UserLink
+                    class="sol-page__suggested-meta"
+                    :user="item.source"
+                    :size="22"
+                    fallback="未知用户"
+                  />
                 </button>
               </div>
               <n-text v-else depth="3">暂无</n-text>
@@ -119,7 +101,6 @@
 import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  NAvatar,
   NButton,
   NCard,
   NFlex,
@@ -138,6 +119,8 @@ import CommentSection from '@/components/business/CommentSection.vue'
 import MarkdownBody from '@/components/common/MarkdownBody.vue'
 import ProbSummaryCard from '@/components/common/ProbSummaryCard.vue'
 import SolSummaryCard from '@/components/common/SolSummaryCard.vue'
+import UserIdentity from '@/components/common/UserIdentity.vue'
+import UserLink from '@/components/common/UserLink.vue'
 import { deleteSol, fetchSolDetail } from '@/api/modules/probs'
 import type { SolDetail, SolListItem } from '@/api/types'
 import { useAuthStore } from '@/stores/modules/auth'
@@ -169,10 +152,6 @@ const postIdent = computed(() => (sol.value ? `${sol.value.probNo},${sol.value.s
 const imageBasePath = computed(() =>
   sol.value ? `/api/images/1/${encodeURIComponent(`${sol.value.probNo},${sol.value.solNo}`)}/` : '',
 )
-
-function noopLink() {
-  // Outbound navigation is intentionally disabled for now.
-}
 
 function goProblem() {
   const no = sol.value?.probNo || probNo.value

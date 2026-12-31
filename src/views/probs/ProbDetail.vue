@@ -11,7 +11,7 @@
         <div v-else-if="prob" class="prob-page__grid">
           <div class="prob-page__main">
             <n-card size="small" class="prob-page__card">
-              <UserIdentity :user="prob.source" label="作者" @click="noopLink" />
+              <UserIdentity :user="prob.source" label="作者" />
             </n-card>
 
             <n-card size="small" class="prob-page__card" :title="prob.title">
@@ -219,10 +219,6 @@ const canManage = computed(() => {
 const imageBasePath = computed(() =>
   prob.value ? `/api/images/0/${encodeURIComponent(prob.value.probNo)}/` : '',
 )
-
-function noopLink() {
-  // Outbound navigation is intentionally disabled for now.
-}
 
 function goCollections() {
   router.push({ name: 'Collection' })

@@ -17,7 +17,7 @@
 
         <div v-else-if="result" class="submit-page__body">
           <n-card v-if="showSubmitter" size="small" class="submit-page__card">
-            <UserIdentity :user="result.submitter" label="提交者" @click="noopLink" />
+            <UserIdentity :user="result.submitter" label="提交者" />
           </n-card>
 
           <n-card
@@ -167,10 +167,6 @@ function applyPageTitle(data: ProbSubmitResult) {
     mono: data.probNo,
     text: own ? '我的提交' : '提交',
   })
-}
-
-function noopLink() {
-  // User profile navigation is intentionally disabled for now.
 }
 
 function scoreColor(score: number) {

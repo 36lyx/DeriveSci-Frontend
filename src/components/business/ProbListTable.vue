@@ -21,18 +21,16 @@
 import { computed, h } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  NAvatar,
   NCard,
   NDataTable,
   NEmpty,
-  NFlex,
   NSpin,
   NTag,
-  NText,
 } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 
 import ProbTagsDisplay from '@/components/common/ProbTagsDisplay.vue'
+import UserLink from '@/components/common/UserLink.vue'
 import type { ProbListItem } from '@/api/types'
 import { useAuthStore } from '@/stores/modules/auth'
 
@@ -94,22 +92,7 @@ const columns = computed<DataTableColumns<ProbListItem>>(() => {
       key: 'source',
       width: 160,
       render(row) {
-        if (!row.source) return h(NText, { depth: 3 }, { default: () => '—' })
-        return h(
-          NFlex,
-          { align: 'center', size: 8 },
-          {
-            default: () => [
-              h(NAvatar, {
-                round: true,
-                size: 24,
-                objectFit: 'cover',
-                src: row.source?.avatar || undefined,
-              }),
-              h('span', null, row.source?.userName),
-            ],
-          },
-        )
+        return h(UserLink, { user: row.source, size: 24 })
       },
     },
   ]
