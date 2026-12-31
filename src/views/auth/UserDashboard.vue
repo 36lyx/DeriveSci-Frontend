@@ -29,6 +29,12 @@
                   :source="home.user.introduction"
                 />
                 <n-text v-else depth="3">暂无简介</n-text>
+                <n-flex v-if="isOwn" class="home__actions" :size="8">
+                  <n-button size="small" secondary @click="goProfileEdit">编辑资料</n-button>
+                  <n-button size="small" type="primary" secondary @click="goUpload">
+                    上传题目
+                  </n-button>
+                </n-flex>
               </div>
             </div>
           </n-card>
@@ -75,10 +81,12 @@ import MarkdownBody from '@/components/common/MarkdownBody.vue'
 import ProbListTable from '@/components/business/ProbListTable.vue'
 import SolListTable from '@/components/business/SolListTable.vue'
 import { fetchHome, fetchUserHome, type HomeData } from '@/api/modules/home'
+import { useAuthStore } from '@/stores/modules/auth'
 import { usePageTitle } from '@/composables/usePageTitle'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 const { setPageTitle, clearPageTitle } = usePageTitle()
 const loading = ref(false)
 const error = ref('')
@@ -90,8 +98,21 @@ const profileUid = computed(() => {
   return Number.isInteger(raw) && raw > 0 ? raw : NaN
 })
 
+const isOwn = computed(() => {
+  if (!home.value || !authStore.isLoggedIn || !authStore.userInfo) return false
+  return home.value.user.uid === authStore.userInfo.uid
+})
+
 function goProblem(probNo: string) {
   router.push({ name: 'Problem', params: { probNo } })
+}
+
+function goProfileEdit() {
+  router.push({ name: 'ProfileEdit' })
+}
+
+function goUpload() {
+  router.push({ name: 'ProblemUpload' })
 }
 
 async function load() {
@@ -185,6 +206,10 @@ watch(
 
 .home__intro :deep(p:last-child) {
   margin-bottom: 0;
+}
+
+.home__actions {
+  margin-top: 12px;
 }
 
 .home :deep(.n-card-header),

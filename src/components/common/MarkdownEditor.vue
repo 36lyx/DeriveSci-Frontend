@@ -136,6 +136,16 @@ async function handleUploadImg(files: File[], callback: UploadImgCallBack) {
   min-width: 0;
 }
 
+/*
+ * Naive UI 的表单项间距来自 feedback 行的 min-height（中号 24px），
+ * 而不是控件之间的 margin。MarkdownEditor 所在项通常设了
+ * show-feedback=false，反馈行被拿掉，下一项就会贴上来。
+ * 在表单项上补回同样的 24px。
+ */
+:global(.n-form-item:has(.markdown-editor)) {
+  margin-bottom: 24px;
+}
+
 .markdown-editor :deep(.md-editor) {
   border-radius: var(--n-border-radius);
 }

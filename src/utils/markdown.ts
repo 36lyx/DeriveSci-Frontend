@@ -42,6 +42,21 @@ const md = new MarkdownIt({
   .use(markdownItSub)
   .use(markdownItSup)
 
+const defaultLinkOpen =
+  md.renderer.rules.link_open ||
+  ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
+
+md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+  const token = tokens[idx]
+  if (token) {
+    token.attrSet('target', '_blank')
+    const rel = token.attrGet('rel')
+    const extra = 'noopener noreferrer'
+    token.attrSet('rel', rel ? `${rel} ${extra}` : extra)
+  }
+  return defaultLinkOpen(tokens, idx, options, env, self)
+}
+
 const defaultImageRender =
   md.renderer.rules.image ||
   ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))

@@ -26,6 +26,36 @@ export const login = (params: LoginParams): Promise<LoginResponse> => {
   return request.post('/auth/login', params)
 }
 
+export interface UpdateProfileParams {
+  userName: string
+  gender?: number | null
+  introduction?: string
+  currentPassword?: string
+  password?: string
+  passwordConfirmation?: string
+  avatar?: File | null
+  draftSessionId?: string
+}
+
+export const updateProfile = (
+  params: UpdateProfileParams,
+): Promise<ApiResponse<{ user: User }>> => {
+  const formData = new FormData()
+  formData.append('userName', params.userName)
+  formData.append('introduction', params.introduction ?? '')
+  if (params.gender != null) formData.append('gender', String(params.gender))
+  if (params.currentPassword) formData.append('currentPassword', params.currentPassword)
+  if (params.password) formData.append('password', params.password)
+  if (params.passwordConfirmation) {
+    formData.append('passwordConfirmation', params.passwordConfirmation)
+  }
+  if (params.avatar) formData.append('avatar', params.avatar)
+  if (params.draftSessionId) formData.append('draftSessionId', params.draftSessionId)
+  return request.put('/auth/profile', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
 export const register = (params: RegisterParams): Promise<RegisterResponse> => {
   const formData = new FormData()
   formData.append('userName', params.userName)
